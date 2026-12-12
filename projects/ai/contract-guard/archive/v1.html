@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>ContractGuard AI · 合同风险审查 V1</title>
+<style>
+:root{
+  --bg:#f4f6f8;--card:#fff;--text:#17212b;--muted:#667085;--line:#e5e7eb;
+  --primary:#1f5eff;--high:#d92d20;--mid:#dc6803;--low:#7a5af8;--ok:#039855;
+}
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+header{background:#0f172a;color:white;padding:26px 24px}
+header .wrap,main{max-width:1180px;margin:auto}
+h1{margin:0;font-size:28px}.sub{margin-top:8px;color:#cbd5e1;font-size:14px}
+main{padding:24px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px rgba(15,23,42,.04)}
+h2{font-size:18px;margin:0 0 14px}
+textarea{width:100%;min-height:440px;border:1px solid #d0d5dd;border-radius:12px;padding:14px;font-size:15px;line-height:1.75;resize:vertical;outline:none}
+textarea:focus{border-color:#84adff;box-shadow:0 0 0 4px #e8efff}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:10px;padding:10px 15px;font-size:14px;font-weight:600;cursor:pointer}
+.primary{background:var(--primary);color:#fff}.secondary{background:#eef2f6;color:#344054}.danger{background:#fff0ee;color:#b42318}
+.notice{font-size:12px;color:var(--muted);line-height:1.6;margin-top:12px}
+.scoreBox{display:flex;align-items:center;gap:18px;padding:14px;border-radius:14px;background:#f8fafc}
+.score{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:27px;font-weight:800;background:white;border:8px solid #d0d5dd}
+.meta{font-size:13px;color:var(--muted);line-height:1.8}
+.badges{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
+.badge{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;background:#fff}
+.badge b{display:block;font-size:17px;margin-top:3px}
+.risk{margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.riskHead{display:flex;justify-content:space-between;gap:12px;padding:13px 14px;background:#fafafa;border-bottom:1px solid var(--line)}
+.riskBody{padding:14px;font-size:13px;line-height:1.7}
+.level{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.high{background:#fee4e2;color:#b42318}.medium{background:#fef0c7;color:#b54708}.low{background:#f0e9ff;color:#6938ef}
+.hit{background:#fff7cc;padding:2px 4px;border-radius:4px}
+.k{font-weight:700;margin-top:9px}.empty{color:var(--muted);text-align:center;padding:42px 10px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:12px;color:#475467;background:#fff}
+.footer{max-width:1180px;margin:0 auto 28px;padding:0 24px;color:#667085;font-size:12px;line-height:1.65}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.badges{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:560px){.badges{grid-template-columns:repeat(2,1fr)}main{padding:14px}header{padding:22px 14px}}
+@media print{header,.actions,.notice,.leftPanel{display:none!important}.grid{display:block}.card{box-shadow:none;border:0}.footer{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>ContractGuard AI <span style="font-size:14px;font-weight:500;opacity:.75">V1</span></h1>
+    <div class="sub">合同风险筛查 · 8 类风险 · 可解释结果 · 人工复核优先</div>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card leftPanel">
+      <h2>① 输入合同文本</h2>
+      <textarea id="contract" placeholder="将合同文本粘贴到这里。V1 在浏览器本地运行，不会主动上传合同内容。"></textarea>
+      <div class="actions">
+        <button class="primary" onclick="analyze()">开始风险审查</button>
+        <button class="secondary" onclick="loadDemo()">载入示例合同</button>
+        <button class="secondary" onclick="clearAll()">清空</button>
+      </div>
+      <div class="notice">
+        V1 为规则驱动的风险筛查工具，不构成法律意见。它用于发现值得复核的条款，而不是判断案件结果。
+      </div>
+      <div class="legend">
+        <span class="tag">责任失衡</span><span class="tag">违约责任</span><span class="tag">单方解除</span><span class="tag">自动续约</span>
+        <span class="tag">付款风险</span><span class="tag">验收风险</span><span class="tag">知识产权</span><span class="tag">争议解决</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>② 风险总览</h2>
+      <div class="scoreBox">
+        <div id="score" class="score">--</div>
+        <div>
+          <div id="summary" style="font-weight:800;font-size:18px">等待审查</div>
+          <div id="summaryMeta" class="meta">输入合同后点击“开始风险审查”</div>
+        </div>
+      </div>
+      <div class="badges">
+        <div class="badge">高风险<b id="highN">0</b></div>
+        <div class="badge">中风险<b id="midN">0</b></div>
+        <div class="badge">低风险<b id="lowN">0</b></div>
+        <div class="badge">命中类别<b id="catN">0 / 8</b></div>
+      </div>
+      <div class="actions">
+        <button class="secondary" onclick="window.print()">导出 / 打印 PDF</button>
+        <button class="secondary" onclick="downloadMarkdown()">下载审查报告</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <h2>③ 条款级风险结果</h2>
+    <div id="results" class="empty">暂无分析结果</div>
+  </section>
+</main>
+
+<div class="footer">
+  <b>边界说明：</b>本工具只做文本级风险发现、解释和修改方向建议。合同效力、诉讼策略、证据认定、复杂交易结构等应由专业法律人员结合完整事实判断。
+</div>
+
+<script>
+const RULES = [
+ {name:"责任失衡", level:"high", weight:15,
+  re:/(最终解释权归|不承担任何责任|概不负责|无条件接受|不得提出异议|一切损失由.{0,8}承担|全部责任由.{0,8}承担)/g,
+  reason:"条款可能明显偏向一方，存在免责、加重对方责任或限制对方权利的风险。",
+  suggestion:"把责任范围限定到可归责事项，并增加双方对等义务、责任上限或例外情形。"},
+ {name:"违约责任", level:"high", weight:16,
+  re:/(违约金|赔偿全部损失|连带责任|每日.{0,10}%|按.{0,10}倍赔偿|惩罚性赔偿)/g,
+  reason:"违约金、赔偿范围或责任承担方式可能过重、过宽或缺少计算边界。",
+  suggestion:"明确违约触发条件、计算基数、责任上限，并区分一般违约与根本违约。"},
+ {name:"单方解除", level:"high", weight:16,
+  re:/(有权随时解除|可随时终止|单方解除|无需通知.{0,8}解除|无需任何理由.{0,8}(解除|终止))/g,
+  reason:"一方可能拥有过宽的单方解除权，另一方缺少对等退出机制或补救期。",
+  suggestion:"限定解除事由，设置书面通知期、整改期，并约定解除后的费用和资料处理。"},
+ {name:"自动续约", level:"medium", weight:11,
+  re:/(自动续约|自动延长|视为续签|届满.{0,12}继续有效|未提出异议.{0,12}续)/g,
+  reason:"可能存在自动续约机制，若通知期限或退出路径不清晰，会形成持续义务。",
+  suggestion:"明确续约周期、提前通知期限，并允许双方以明确方式拒绝续约。"},
+ {name:"付款风险", level:"medium", weight:12,
+  re:/(付款|支付|结算|退款|预付款|尾款|发票)/g,
+  ambiguity:/(及时支付|尽快支付|适时支付|视情况支付|双方另行协商|以甲方通知为准)/g,
+  reason:"付款、退款或结算条件可能缺少明确时间、金额、验收前提或触发条件。",
+  suggestion:"写清金额/比例、付款节点、到账期限、发票条件、逾期责任和退款规则。"},
+ {name:"验收风险", level:"medium", weight:10,
+  re:/(验收合格|通过验收|验收标准|验收)/g,
+  ambiguity:/(达到要求|符合要求|满足需求|质量良好|验收合格)/g,
+  reason:"验收标准可能过于抽象，容易产生“是否完成交付”的争议。",
+  suggestion:"加入可量化验收指标、验收期限、整改次数、逾期未反馈的处理机制。"},
+ {name:"知识产权", level:"medium", weight:11,
+  re:/(知识产权|著作权|版权|专利|商标|源代码|成果归属|所有权归)/g,
+  reason:"合同涉及成果、代码、素材或数据，但权利归属、使用范围和既有知识产权可能不清晰。",
+  suggestion:"区分既有知识产权与新成果，明确所有权、许可范围、期限、地域及第三方素材责任。"},
+ {name:"争议解决", level:"low", weight:9,
+  re:/(管辖法院|仲裁委员会|仲裁机构|争议解决|提起诉讼|人民法院)/g,
+  reason:"争议解决条款需要确认机构名称、地点、适用方式及与交易双方的实际关系。",
+  suggestion:"明确选择诉讼或仲裁，写明具体法院/仲裁机构，并核对约定是否清晰、可执行。"}
+];
+
+let lastReport = [];
+
+function splitClauses(text){
+  return text.replace(/\r/g,"").split(/(?<=[。！？；\n])/).map(s=>s.trim()).filter(Boolean);
+}
+function esc(s){return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
+function levelCN(l){return l==="high"?"高风险":l==="medium"?"中风险":"低风险"}
+
+function analyze(){
+  const text=document.getElementById("contract").value.trim();
+  if(!text){alert("请先粘贴合同文本。");return;}
+  const clauses=splitClauses(text);
+  const found=[];
+
+  RULES.forEach(rule=>{
+    let hits=[];
+    clauses.forEach((c,i)=>{
+      rule.re.lastIndex=0;
+      let matched=rule.re.test(c);
+      if(rule.ambiguity){rule.ambiguity.lastIndex=0; matched = matched && rule.ambiguity.test(c)}
+      if(matched) hits.push({idx:i+1,text:c});
+    });
+    if(hits.length) found.push({...rule,hits:hits.slice(0,6)});
+  });
+
+  lastReport=found;
+  let raw=found.reduce((s,r)=>s+r.weight+Math.min(5,(r.hits.length-1)*2),0);
+  let score=Math.min(100,raw);
+  const hi=found.filter(x=>x.level==="high").length;
+  const mi=found.filter(x=>x.level==="medium").length;
+  const lo=found.filter(x=>x.level==="low").length;
+
+  const scoreEl=document.getElementById("score");
+  scoreEl.textContent=score;
+  scoreEl.style.borderColor = score>=60?"#d92d20":score>=30?"#dc6803":"#039855";
+  document.getElementById("highN").textContent=hi;
+  document.getElementById("midN").textContent=mi;
+  document.getElementById("lowN").textContent=lo;
+  document.getElementById("catN").textContent=found.length+" / 8";
+  document.getElementById("summary").textContent=score>=60?"高风险：建议重点人工复核":score>=30?"中等风险：存在多项需确认条款":"较低文本风险：仍需人工复核";
+  document.getElementById("summaryMeta").textContent=`扫描 ${clauses.length} 个文本片段，命中 ${found.length} 类风险。风险分数仅用于排序，不代表法律结论。`;
+
+  const out=document.getElementById("results");
+  if(!found.length){
+    out.className="empty";
+    out.innerHTML="未命中当前 8 类规则。<br>这不代表合同不存在法律风险，只代表 V1 规则未发现明显触发词。";
+    return;
+  }
+  out.className="";
+  out.innerHTML=found.map((r,n)=>`
+    <div class="risk">
+      <div class="riskHead">
+        <div><b>${String(n+1).padStart(2,"0")} · ${r.name}</b> <span style="color:#667085;font-size:12px">命中 ${r.hits.length} 处</span></div>
+        <span class="level ${r.level}">${levelCN(r.level)}</span>
+      </div>
+      <div class="riskBody">
+        <div class="k">命中条款</div>
+        ${r.hits.map(h=>`<div style="margin:5px 0"><span style="color:#98a2b3">#${h.idx}</span> <span class="hit">${esc(h.text)}</span></div>`).join("")}
+        <div class="k">风险解释</div><div>${r.reason}</div>
+        <div class="k">修改方向</div><div>${r.suggestion}</div>
+        <div class="k">系统边界</div><div style="color:#667085">这是风险提示，不是“条款无效”或“必然败诉”的法律结论。</div>
+      </div>
+    </div>`).join("");
+}
+
+function loadDemo(){
+ document.getElementById("contract").value=`软件开发服务合同
+
+甲方委托乙方开发一套数据管理系统。
+第一条：项目总价为人民币50,000元，甲方可视情况支付项目款项，具体付款时间以甲方通知为准。
+第二条：乙方应确保系统达到甲方要求并验收合格，但双方不另行约定具体验收指标。
+第三条：如乙方违约，应赔偿甲方因此产生的全部损失，并另行支付合同总额30%的违约金。
+第四条：甲方有权随时解除本合同，无需说明任何理由；乙方不得提出异议。
+第五条：合同期限一年，到期前30日任何一方未提出异议的，合同自动续约一年。
+第六条：项目源代码、设计文件及其他成果归甲方所有，乙方既有工具和通用模块的权利归属未另行约定。
+第七条：因本合同产生的争议，由甲方所在地人民法院管辖。
+第八条：本合同最终解释权归甲方所有，乙方应无条件接受甲方对本协议内容作出的调整。`;
+ analyze();
+}
+function clearAll(){
+ document.getElementById("contract").value="";
+ lastReport=[];
+ document.getElementById("results").className="empty";
+ document.getElementById("results").innerHTML="暂无分析结果";
+ ["highN","midN","lowN"].forEach(id=>document.getElementById(id).textContent="0");
+ document.getElementById("catN").textContent="0 / 8";
+ document.getElementById("score").textContent="--";
+ document.getElementById("summary").textContent="等待审查";
+ document.getElementById("summaryMeta").textContent="输入合同后点击“开始风险审查”";
+}
+function downloadMarkdown(){
+ if(!lastReport.length){alert("请先完成一次风险审查。");return;}
+ let md="# ContractGuard AI 合同风险审查报告\n\n";
+ md+="> 本报告仅用于合同文本风险筛查，不构成法律意见。\n\n";
+ lastReport.forEach((r,i)=>{
+   md+=`## ${i+1}. ${r.name}（${levelCN(r.level)}）\n\n`;
+   md+="**命中条款：**\n\n";
+   r.hits.forEach(h=>md+=`- ${h.text}\n`);
+   md+=`\n**风险解释：** ${r.reason}\n\n**修改方向：** ${r.suggestion}\n\n`;
+ });
+ const blob=new Blob([md],{type:"text/markdown;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="ContractGuard_AI_合同风险审查报告.md";a.click();URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>

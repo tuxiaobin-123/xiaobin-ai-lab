@@ -16,3 +16,13 @@
 
 ## 限制
 初始页面测试不等于所有交互测试，更不代表数值求解、物理模型或真实工程数据已得到验证。所有工程类项目均不得直接用于工程安全决策。尚未部署在线演示。只归档技术原型，不公开私人聊天、个人数据或第三方版权材料。DamBreak 按已指定 MIT 许可发布代码，其他项目不擅自新增开源许可证。
+
+## 第二批历史项目补录
+| 项目 | 源码 | 本轮核验 |
+|---|---|---|
+| 图论算法实验 | [双案例验证](academic/graph-theory/verify.py)、[课堂复现](academic/graph-theory/classroom.py) | 两个 Python 脚本实际运行成功；MST 63 km，最短路 24 h；断言通过 |
+| 逻辑谬误对战道场 | [HTML](academic/fallacy-dojo/index.html) | JS 语法通过；交互未全面测试 |
+| 外卖算法审计 V1.0 | [HTML](data/delivery-algorithm-audit/index.html) | JS 语法通过；记录默认本地保存，未上传用户实验记录 |
+
+图论运行：`pip install networkx matplotlib`，随后执行对应 Python 文件。
+截至本轮共有 9 个已归档项目（10 份源码文件），并非全部历史项目。

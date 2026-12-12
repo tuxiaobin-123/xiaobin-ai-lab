@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>矢量分析与场论｜可交互直觉实验室</title>
+<style>
+:root{--bg:#f7f8fb;--ink:#1a2940;--muted:#607086;--accent:#265fbd;--line:#dce4ef;--blue:#2261ae;--panel:#fff;--green:#196c58}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:var(--ink)}
+main{max-width:1200px;margin:auto;padding:32px 22px 56px}header{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:24px}h1{font-size:clamp(24px,3vw,37px);margin:5px 0 9px;letter-spacing:-.7px;line-height:1.24}header p{margin:0;color:var(--muted);line-height:1.65}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--accent)}.chip{border:1px solid var(--line);border-radius:30px;padding:8px 13px;background:#fff;color:#66768a;font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:18px}.surface,.side,.below{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 14px rgba(25,54,90,.035)}.surface{padding:16px}.side{padding:21px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.mini{color:var(--muted);font-size:12px}#field{width:100%;height:380px;display:block;border-radius:10px;background:#f7fbff;cursor:crosshair;touch-action:none}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.pick{background:#f7f9fc;border:1px solid #dce5f0;border-radius:8px;padding:9px 12px;font-size:13px;color:#476077;cursor:pointer;transition:.18s}.pick:hover{border-color:#9bb6db;background:#f0f5ff}.pick[aria-pressed="true"]{background:#e8f0ff;border-color:#5689d1;color:#184f9b;font-weight:700}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}.toolbar label{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}input[type=range]{accent-color:#336fca}.toggle{color:#3e628b;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 11px;cursor:pointer;font-size:12px}.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--blue);vertical-align:middle;margin-right:4px}.swatch.p{background:#e7a363}.formula{font-family:"Times New Roman",Georgia,serif;font-size:24px;font-weight:600;line-height:1.5;color:#1f4f8a;margin-top:6px}.explain{line-height:1.8;color:#526478;font-size:14px}.side h2,.below h2{margin:0 0 12px;font-size:17px}.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.meter{background:#f5f8fc;border:1px solid #e7edf5;border-radius:10px;padding:12px}.meter small{color:var(--muted);display:block;font-size:12px}.meter strong{display:block;margin-top:7px;font-size:22px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}.meter em{font-style:normal;font-size:11px;color:#69809d;display:block;margin-top:3px}.aside-note{background:#f3f7fe;border-left:3px solid #7ea7d9;padding:12px;font-size:13px;line-height:1.75;color:#47627e;margin-top:16px}.footnote{font-size:12px;color:#6b7c90;line-height:1.6}.below{margin-top:18px;padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:22px}.below p{line-height:1.75;color:#526478;font-size:14px;margin:7px 0}.below strong{color:#1d416f}.task{padding:9px 0;border-bottom:1px solid #ecf1f6}.task:last-child{border-bottom:0}code{background:#f1f5f8;color:#275e9d;padding:2px 5px;border-radius:4px}.navlink{font-size:12px;color:#2566be;text-decoration:none}.navlink:hover{text-decoration:underline}footer{margin-top:18px;color:#8290a3;text-align:center;font-size:12px}
+@media (max-width:820px){.layout,.below{grid-template-columns:1fr}#field{height:310px}header{display:block}.chip{display:inline-block;margin-top:12px}main{padding:20px 14px 36px}.formula{font-size:21px}}
+</style>
+</head>
+<body><main>
+<header><div><div class="eyebrow">VECTOR CALCULUS · INTERACTIVE LAB</div><h1>用一张流场图，真正理解散度与旋度</h1><p>选一个流场，观察箭头、运动粒子与小叶轮。点击任意位置，可以移动测量圈。<br>无需网络、安装或登录；页面可在浏览器中离线运行。</p></div><span class="chip">本科入门 · 水力学直觉</span></header>
+<div class="layout">
+<section class="surface" aria-label="交互矢量场模拟"><div class="row"><strong>选择一个数学场</strong><span class="mini"><span class="swatch"></span>速度矢量 &nbsp; <span class="swatch p"></span>流体示踪粒子</span></div>
+<div class="controls" id="presets">
+<button class="pick" data-mode="uniform">均匀流</button><button class="pick" data-mode="source">向外扩张</button><button class="pick" data-mode="vortex">刚体旋转</button><button class="pick" data-mode="saddle">拉伸与压缩</button><button class="pick" data-mode="shear">剪切流</button><button class="pick" data-mode="gradient">梯度场</button>
+</div>
+<canvas id="field" role="img" aria-label="速度矢量场的动画；不同预设的箭头、示踪粒子与小叶轮"></canvas>
+<div class="toolbar"><label>流速比例 <input type="range" id="speed" min="0.4" max="1.9" step="0.1" value="1"><span id="speedval">1.0×</span></label><div><button class="toggle" id="particle" aria-pressed="true">显示粒子</button> <button class="toggle" id="pause">暂停动画</button> <button class="toggle" id="reset">恢复默认</button></div></div>
+</section>
+<aside class="side"><div class="eyebrow">LOCAL ANALYSIS · 局部分析</div><h2 id="name">向外扩张场</h2><div class="formula" id="formula">F(x,y) = (x, y)</div><div class="stat"><div class="meter"><small>散度 div F</small><strong id="divergence">+2.00</strong><em>局部面积膨胀率</em></div><div class="meter"><small>二维旋度 curl<sub>z</sub> F</small><strong id="curl">0.00</strong><em>局部角速度的 2 倍</em></div><div class="meter"><small>测量圈：净向外通量</small><strong id="flux">+0.57</strong><em>沿闭合曲线的通量</em></div><div class="meter"><small>测量圈：环量</small><strong id="circulation">0.00</strong><em>沿闭合曲线的切向积分</em></div></div><p id="explain" class="explain"></p><div class="aside-note" id="insight"></div><p class="footnote">对于当前显示的二维线性场，散度和旋度在各位置均为常数。测量圈半径固定为 0.32 单位；依照 Green 定理，通量＝散度×圆面积，环量＝旋度×圆面积。流场箭头表示速度方向及相对大小，并非颗粒受力。</p></aside>
+</div>
+<section class="below"><div><h2>亲手做三个小实验</h2><p class="task"><strong>实验 A：</strong>比较“向外扩张”和“拉伸与压缩”。两者图上都有箭头向外，但后者散度是 0。为什么？</p><p class="task"><strong>实验 B：</strong>比较“刚体旋转”和“剪切流”。后者没有整齐的圆形流线，旋度却不为 0。观察小叶轮。</p><p class="task"><strong>实验 C：</strong>打开“梯度场”。中心等值线表示标量函数 <code>φ(x,y)</code> 的等值曲线。看箭头为什么垂直于等值线。</p></div><div><h2>把动画翻译成数学</h2><p><strong>梯度：</strong>在标量场里，指出增长最快方向和变化率，<code>∇φ</code>。</p><p><strong>散度：</strong>用一个缩小到一点的边界测量净向外通量，<code>∇·F</code>。</p><p><strong>旋度：</strong>用一个缩小到一点的回路测量单位面积环量，<code>∇×F</code>。</p><p><strong>关键提醒：</strong>在流体速度场中，散度为零不代表速度为零；旋度为零也不代表流线必须是直线。</p><p><a class="navlink" href="https://www.geogebra.org/m/XfmAAUTG" target="_blank" rel="noopener">继续使用 GeoGebra 深入探究</a></p></div></section>
+<footer>矢量分析与场论 · 直觉实验室 ｜ 为数学学习设计的理想化二维线性流场，非真实水动力求解器</footer>
+</main>
+<script>
+(()=>{
+'use strict';
+const modes={
+ uniform:{name:'均匀流（无散、无旋）',formula:'F(x,y) = (1, 0)',v:(x,y)=>[1,0],d:0,c:0,desc:'所有位置的水都向右流，局部没有面积膨胀或小叶轮自转。水流存在，但散度与旋度均为 0。',insight:'观察：粒子在平行直线上移动；局部运动只是平移。'},
+ source:{name:'向外扩张场（有散、无旋）',formula:'F(x,y) = (x, y)',v:(x,y)=>[x,y],d:2,c:0,desc:'越远离中心，向外的流速越大。测量圈单位面积净流出为正，所以散度为正；小叶轮不发生局部自转。',insight:'水利关联：散度衡量局部体积变化趋势；严格不可压缩流动的速度散度为零。'},
+ vortex:{name:'刚体旋转场（无散、有旋）',formula:'F(x,y) = (−y, x)',v:(x,y)=>[-y,x],d:0,c:2,desc:'每个点沿圆周运动，小叶轮逆时针旋转，二维旋度为正；但任意小区域的面积不因运动改变，所以散度为 0。',insight:'对刚体旋转，curlₓᵧ（即 z 分量）= 2×角速度。注意不是所有弯曲流线都有非零旋度。'},
+ saddle:{name:'鞍点流（无散、无旋）',formula:'F(x,y) = (x, −y)',v:(x,y)=>[x,-y],d:0,c:0,desc:'沿横向拉伸，同时沿纵向压缩，面积变化正负恰好抵消，因此散度为零，旋度也为零。',insight:'反直觉：局部形状可以剧烈变化，但面积仍保持不变。散度判断的是局部净膨胀，不是箭头是否向外。'},
+ shear:{name:'简单剪切流（无散、有旋）',formula:'F(x,y) = (y, 0)',v:(x,y)=>[y,0],d:0,c:-1,desc:'上方流体向右、下方向左，速度随纵坐标变化。流线是水平直线，但小叶轮会顺时针旋转，旋度为负。',insight:'反直觉：旋度不等于“肉眼看到的一整圈涡旋”，它来自局部微小叶轮的旋转趋势。'},
+ gradient:{name:'高程梯度场（标量 → 矢量）',formula:'φ = ½(x²+0.5y²);  F = ∇φ',v:(x,y)=>[x,.5*y],d:1.5,c:0,desc:'背景椭圆是标量函数 φ 的等值线。每个箭头代表 ∇φ，它与等值线垂直，并指向 φ 增长最快的方向。',insight:'地形类比：φ 可理解成高程，∇φ 指向最陡上坡，−∇φ 指向最陡下坡。梯度场本身仍可能有非零散度。'}
+};
+const $=s=>document.querySelector(s), canvas=$('#field'),ctx=canvas.getContext('2d'), buttons=[...document.querySelectorAll('.pick')];
+let mode='source',scale=1,speed=1,showParticles=true,paused=false,w=700,h=380,probe={x:.65,y:.5};
+const N=110, particles=[];let previous=performance.now(),wheelAngle=0;
+function randomParticle(){return{x:(Math.random()-.5)*4.8,y:(Math.random()-.5)*3.2,life:Math.random()*100};}
+for(let i=0;i<N;i++)particles.push(randomParticle());
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=Math.max(r.width,10);h=Math.max(r.height,10);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(w/5.2,h/3.8);}
+function point(x,y){return[w/2+x*scale,h/2-y*scale]};function world(px,py){return{x:(px-w/2)/scale,y:(h/2-py)/scale}}
+function measure(){let m=modes[mode], d=m.d*speed,c=m.c*speed,a=Math.PI*.32**2;$('#name').textContent=m.name;$('#formula').textContent=m.formula+(speed===1?'':`  [场强 ×${speed.toFixed(1)}]`);$('#divergence').textContent=(d>0?'+':'')+d.toFixed(2);$('#curl').textContent=(c>0?'+':'')+c.toFixed(2);$('#flux').textContent=(d*a>0?'+':'')+(d*a).toFixed(2);$('#circulation').textContent=(c*a>0?'+':'')+(c*a).toFixed(2);$('#explain').textContent=m.desc;$('#insight').textContent=m.insight;$('#speedval').textContent=speed.toFixed(1)+'×';}
+function choose(id){mode=id;for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));for(let i=0;i<N;i++)particles[i]=randomParticle();wheelAngle=0;measure();}
+buttons.forEach(b=>b.addEventListener('click',()=>choose(b.dataset.mode)));$('#speed').addEventListener('input',e=>{speed=+e.target.value;measure()});
+$('#particle').addEventListener('click',()=>{showParticles=!showParticles;$('#particle').setAttribute('aria-pressed',String(showParticles));$('#particle').textContent=showParticles?'显示粒子':'隐藏粒子'});
+$('#pause').addEventListener('click',()=>{paused=!paused;$('#pause').textContent=paused?'继续动画':'暂停动画'});$('#reset').addEventListener('click',()=>{$('#speed').value=1;speed=1;showParticles=true;paused=false;$('#particle').textContent='显示粒子';$('#pause').textContent='暂停动画';probe={x:.65,y:.5};choose('source');});
+function relocate(e){let r=canvas.getBoundingClientRect();let x=e.clientX-r.left,y=e.clientY-r.top;probe=world(x,y)};canvas.addEventListener('pointerdown',relocate);
+function arrow(x1,y1,x2,y2,alpha=1){const a=Math.atan2(y2-y1,x2-x1),k=6;ctx.strokeStyle=`rgba(34,97,174,${alpha})`;ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-k*Math.cos(a-.43),y2-k*Math.sin(a-.43));ctx.lineTo(x2-k*Math.cos(a+.43),y2-k*Math.sin(a+.43));ctx.closePath();ctx.fill();}
+function frame(now){let dt=Math.min((now-previous)/1000,.05);previous=now;if(paused)dt=0;
+ctx.clearRect(0,0,w,h);ctx.fillStyle='#f8fbff';ctx.fillRect(0,0,w,h);
+if(mode==='gradient'){
+let grd=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*.64);grd.addColorStop(0,'#e7f3ff');grd.addColorStop(.52,'#f2f8f7');grd.addColorStop(1,'#ffeddb');ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+ctx.lineWidth=1;ctx.strokeStyle='rgba(152,129,101,.42)';for(let r=.35;r<4.5;r+=.37){ctx.beginPath();ctx.ellipse(w/2,h/2,r*scale,r*Math.SQRT2*scale,0,0,Math.PI*2);ctx.stroke();}
+}
+ctx.lineWidth=1;ctx.strokeStyle='#e7edf5';const g=scale*.5;for(let x=w/2%g;x<w;x+=g){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()};for(let y=h/2%g;y<h;y+=g){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ctx.strokeStyle='#b9cadb';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.stroke();
+const f=modes[mode].v;
+for(let iy=-4;iy<=4;iy++)for(let ix=-7;ix<=7;ix++){let x=ix*.36,y=iy*.38;if(Math.abs(x*scale)>w/2-10||Math.abs(y*scale)>h/2-10)continue;let [u,v]=f(x,y),a=point(x,y),mag=Math.hypot(u,v);if(mag<.05)continue;let len=Math.min(24,mag*speed*11.5);let x2=a[0]+u/mag*len,y2=a[1]-v/mag*len;arrow(a[0],a[1],x2,y2,.75)}
+if(showParticles){ctx.fillStyle='#e79b50';for(let p of particles){if(dt){let [u,v]=f(p.x,p.y);p.x+=u*dt*.47*speed;p.y+=v*dt*.47*speed;p.life+=dt;if(Math.abs(p.x)>w/(2*scale)+.1||Math.abs(p.y)>h/(2*scale)+.1||p.life>28){Object.assign(p,randomParticle())}}let a=point(p.x,p.y);ctx.beginPath();ctx.arc(a[0],a[1],2.1,0,Math.PI*2);ctx.fill()}}
+// A test circle and a pinned tiny paddle-wheel. For local linear fields, its angular speed = curl/2.
+let a=point(probe.x,probe.y),r=.32*scale;ctx.fillStyle='rgba(58,107,181,.065)';ctx.strokeStyle='#2957a6';ctx.lineWidth=1.65;ctx.beginPath();ctx.arc(a[0],a[1],r,0,Math.PI*2);ctx.fill();ctx.stroke();
+let c=modes[mode].c*speed;if(dt)wheelAngle+=c*.5*dt;ctx.save();ctx.translate(a[0],a[1]);ctx.rotate(-wheelAngle);ctx.strokeStyle='#d75e48';ctx.lineWidth=2.4;for(let k=0;k<4;k++){const t=Math.PI*k/2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(t)*r*.60,Math.sin(t)*r*.60);ctx.stroke();}ctx.fillStyle='#d75e48';ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();ctx.restore();ctx.font='12px -apple-system, sans-serif';ctx.fillStyle='#25518c';ctx.fillText('局部测量圈 / 小叶轮',Math.min(a[0]-r,w-166),Math.min(a[1]+r+19,h-8));
+requestAnimationFrame(frame);}
+window.addEventListener('resize',resize);resize();choose('source');requestAnimationFrame(frame);
+})();
+</script></body></html>

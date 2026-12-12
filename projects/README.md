@@ -26,3 +26,17 @@
 
 图论运行：`pip install networkx matplotlib`，随后执行对应 Python 文件。
 截至本轮共有 9 个已归档项目（10 份源码文件），并非全部历史项目。
+
+## 全量恢复阶段：新增五个项目
+
+| 项目 | 源码 | 状态 |
+|---|---|---|
+| ContractGuard AI V1 | [源码](ai/contract-guard/archive/v1.html) | 早期合同风险审查原型；V2–V5 ZIP 已找回，待迁移 |
+| Kinetic Gas Lab | [源码](academic/kinetic-gas-lab/index.html) | 气体分子运动教学模拟 |
+| Frontier LLM Benchmark Lab | [源码](ai/frontier-llm-benchmark/index.html) | 模型评测可视化原型；指标未独立复核 |
+| 现金流预测模型 | [源码](finance/cash-flow-model/index.html) | 模型示例，不构成投资建议 |
+| AI 成长导航员 | [源码](ai/growth-navigator/index.html) | 教育应用 MVP；用户档案不上传 |
+
+本轮新增版本与原型仅校验读取完整性及常见凭证格式，未进行完整功能、科学性或安全审计。历史版本：[DamBreak](https://github.com/tuxiaobin-123/dam-break-lab/tree/main/archive)、[HydroFloat](simulation/hydro-float/archive/)、[HydroLab](simulation/hydraulic-jump/archive/)、[AeroLab](simulation/aerodynamics/archive/)、[Vector Field](academic/vector-field-lab/archive/)。累计 14 个源码项目、30 个源码文件（含 15 个历史版本及图论的两个文件）。
+
+[完整恢复索引与迁移边界](../docs/RECOVERY-MANIFEST.md)

@@ -1,0 +1,901 @@
+<style>
+  #kinetic-gas-lab {
+    width: 100%;
+    color: var(--foreground);
+    background: transparent;
+    font-size: var(--font-size-base);
+  }
+  #kinetic-gas-lab * { box-sizing: border-box; }
+  #kinetic-gas-lab .kg-shell { display: grid; gap: 14px; }
+  #kinetic-gas-lab .kg-toolbar,
+  #kinetic-gas-lab .kg-timeline,
+  #kinetic-gas-lab .kg-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #kinetic-gas-lab .kg-toolbar { justify-content: space-between; }
+  #kinetic-gas-lab .kg-toolbar-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #kinetic-gas-lab .kg-slider { min-width: min(250px, 100%); flex: 1 1 220px; }
+  #kinetic-gas-lab .kg-slider-head { display: flex; justify-content: space-between; gap: 12px; }
+  #kinetic-gas-lab .kg-slider output { font-weight: 500; }
+  #kinetic-gas-lab .kg-main {
+    display: grid;
+    grid-template-columns: minmax(300px, 1.08fr) minmax(290px, .92fr);
+    gap: 16px;
+    align-items: start;
+  }
+  #kinetic-gas-lab .kg-visual { min-width: 0; position: relative; }
+  #kinetic-gas-lab .kg-chamber-wrap,
+  #kinetic-gas-lab .kg-chart-wrap {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 48% 42%, color-mix(in srgb, var(--viz-series-1) 11%, transparent), transparent 55%),
+      linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, var(--background)), var(--background));
+  }
+  #kinetic-gas-lab .kg-chamber-wrap { aspect-ratio: 1 / 1; }
+  #kinetic-gas-lab .kg-chart-wrap { aspect-ratio: 4 / 5; min-height: 460px; }
+  #kinetic-gas-lab canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  #kinetic-gas-lab .kg-stage-label {
+    position: absolute;
+    inset: 12px auto auto 12px;
+    color: var(--foreground);
+    pointer-events: none;
+  }
+  #kinetic-gas-lab .kg-stage-label span { display: block; color: var(--muted-foreground); }
+  #kinetic-gas-lab .kg-formula {
+    position: relative;
+    overflow: hidden;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font-family: Georgia, "Times New Roman", serif;
+    text-align: center;
+  }
+  #kinetic-gas-lab .kg-formula::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -30%;
+    width: 24%;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--viz-series-1) 38%, transparent), transparent);
+    transform: skewX(-18deg);
+    opacity: 0;
+    pointer-events: none;
+  }
+  #kinetic-gas-lab.is-teaching .kg-formula::after { animation: kg-scan 5.5s 1 ease-in-out; }
+  @keyframes kg-scan { 0% { left: -30%; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { left: 115%; opacity: 0; } }
+  #kinetic-gas-lab .kg-derivation { display: grid; gap: 4px; }
+  #kinetic-gas-lab .kg-derivation strong { font-weight: 500; }
+  #kinetic-gas-lab .kg-derivation span { color: var(--muted-foreground); font-family: system-ui, sans-serif; }
+  #kinetic-gas-lab .kg-timeline { justify-content: center; }
+  #kinetic-gas-lab .kg-progress { height: 3px; width: 100%; background: var(--border); position: relative; }
+  #kinetic-gas-lab .kg-progress-fill { height: 100%; width: 100%; transform-origin: left; transform: scaleX(1); background: var(--viz-series-1); }
+  #kinetic-gas-lab .kg-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #kinetic-gas-lab .kg-metrics .card { min-width: 0; }
+  #kinetic-gas-lab .kg-metrics .viz-stat-value { white-space: nowrap; }
+  #kinetic-gas-lab .kg-legend { justify-content: center; color: var(--muted-foreground); }
+  #kinetic-gas-lab .kg-key { display: inline-flex; align-items: center; gap: 6px; }
+  #kinetic-gas-lab .kg-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--kg-color); }
+  #kinetic-gas-lab .kg-status { min-height: 1.5em; color: var(--muted-foreground); text-align: center; }
+  #kinetic-gas-lab.is-portrait .kg-shell { max-width: 430px; margin: 0 auto; }
+  #kinetic-gas-lab.is-portrait .kg-main { grid-template-columns: 1fr; }
+  #kinetic-gas-lab.is-portrait .kg-chart-wrap { aspect-ratio: 4 / 5; min-height: 430px; }
+  #kinetic-gas-lab.is-portrait .kg-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 680px) {
+    #kinetic-gas-lab .kg-main { grid-template-columns: 1fr; }
+    #kinetic-gas-lab .kg-chart-wrap { aspect-ratio: 4 / 5; min-height: 430px; }
+    #kinetic-gas-lab .kg-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 390px) {
+    #kinetic-gas-lab .kg-metrics { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #kinetic-gas-lab.is-teaching .kg-formula::after { animation: none; }
+  }
+</style>
+
+<div id="kinetic-gas-lab">
+  <div class="kg-shell">
+    <div class="kg-toolbar">
+      <label class="kg-slider form-label" for="kg-temperature">
+        <span class="kg-slider-head"><span>气室温度</span><output id="kg-temperature-out">300 K</output></span>
+        <input class="form-range" id="kg-temperature" type="range" min="100" max="900" step="10" value="300">
+      </label>
+      <div class="kg-toolbar-group" aria-label="视图控制">
+        <button class="btn btn-primary" id="kg-play" type="button" aria-pressed="false">暂停碰撞</button>
+        <button class="btn" id="kg-reset" type="button">重新采样</button>
+        <button class="btn" id="kg-mode" type="button" aria-pressed="false">切换到能量</button>
+      </div>
+    </div>
+
+    <div class="kg-main">
+      <section class="kg-visual" aria-label="可旋转的三维气体粒子碰撞模拟">
+        <div class="kg-chamber-wrap">
+          <canvas id="kg-chamber" role="img" aria-label="四种气体粒子在三维气室内进行弹性碰撞；拖动旋转，滚轮缩放"></canvas>
+          <div class="kg-stage-label"><strong>3D 弹性碰撞气室</strong><span>拖动旋转 · 滚轮缩放</span></div>
+        </div>
+        <div class="kg-legend" id="kg-gas-legend" aria-label="气体图例"></div>
+      </section>
+
+      <section class="kg-visual" aria-label="理论分布与模拟样本比较">
+        <div class="kg-chart-wrap">
+          <canvas id="kg-chart" role="img" aria-label="100、300、900开尔文温度曲线与氢气、氮气、氧气、氙气曲线的同步对比"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <div class="kg-formula" aria-live="polite">
+      <div class="kg-derivation">
+        <strong id="kg-step-title">⑤ 质量决定速度尺度，但不改变平均动能</strong>
+        <span id="kg-step-formula">vₘₚ = √(2kT/m)　·　⟨Eₖ⟩ = 3kT/2</span>
+      </div>
+    </div>
+
+    <div class="kg-timeline" aria-label="30秒教学时间轴">
+      <button class="btn" data-kg-step="0" type="button">1 速度矢量</button>
+      <button class="btn" data-kg-step="1" type="button">2 收集样本</button>
+      <button class="btn" data-kg-step="2" type="button">3 拟合曲线</button>
+      <button class="btn" data-kg-step="3" type="button">4 改变温度</button>
+      <button class="btn" data-kg-step="4" type="button" aria-pressed="true">5 改变质量</button>
+      <button class="btn btn-primary" id="kg-teach" type="button">播放30秒教学</button>
+    </div>
+    <div class="kg-progress" aria-hidden="true"><div class="kg-progress-fill" id="kg-progress-fill"></div></div>
+
+    <div class="viz-grid kg-metrics" aria-live="polite">
+      <div class="card viz-stat"><span class="text-muted">平均速率</span><strong class="viz-stat-value" id="kg-speed">—</strong><span class="text-small text-muted">全部粒子</span></div>
+      <div class="card viz-stat"><span class="text-muted">瞬时温度</span><strong class="viz-stat-value" id="kg-temp-live">—</strong><span class="text-small text-muted">由总动能反推</span></div>
+      <div class="card viz-stat"><span class="text-muted">平均动能</span><strong class="viz-stat-value" id="kg-energy">—</strong><span class="text-small text-muted">电子伏特</span></div>
+      <div class="card viz-stat"><span class="text-muted">估算压强</span><strong class="viz-stat-value" id="kg-pressure">—</strong><span class="text-small text-muted">V = 10⁻²⁴ m³</span></div>
+    </div>
+
+    <div class="kg-toolbar">
+      <span class="kg-status" id="kg-status">绿色条形为氮气模拟样本；曲线为理论分布。</span>
+      <div class="kg-toolbar-group">
+        <button class="btn" id="kg-portrait" type="button" aria-pressed="false">9:16 竖屏预览</button>
+        <button class="btn btn-primary" id="kg-export" type="button">导出30秒竖屏视频</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.getElementById("kinetic-gas-lab");
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = "true";
+
+  const chamber = root.querySelector("#kg-chamber");
+  const chart = root.querySelector("#kg-chart");
+  const ctx3 = chamber.getContext("2d");
+  const ctx2 = chart.getContext("2d");
+  const temperatureInput = root.querySelector("#kg-temperature");
+  const temperatureOut = root.querySelector("#kg-temperature-out");
+  const playButton = root.querySelector("#kg-play");
+  const resetButton = root.querySelector("#kg-reset");
+  const modeButton = root.querySelector("#kg-mode");
+  const teachButton = root.querySelector("#kg-teach");
+  const portraitButton = root.querySelector("#kg-portrait");
+  const exportButton = root.querySelector("#kg-export");
+  const statusEl = root.querySelector("#kg-status");
+  const progressFill = root.querySelector("#kg-progress-fill");
+  const stepTitle = root.querySelector("#kg-step-title");
+  const stepFormula = root.querySelector("#kg-step-formula");
+  const speedEl = root.querySelector("#kg-speed");
+  const tempLiveEl = root.querySelector("#kg-temp-live");
+  const energyEl = root.querySelector("#kg-energy");
+  const pressureEl = root.querySelector("#kg-pressure");
+  const legendEl = root.querySelector("#kg-gas-legend");
+
+  const kB = 1.380649e-23;
+  const atomicMass = 1.66053906660e-27;
+  const electronVolt = 1.602176634e-19;
+  const volume = 1e-24;
+  const particleRadius = 0.075;
+  const gasSpecs = [
+    { key: "H2", label: "氢气 H₂", mass: 2, colorVar: "--viz-series-1", count: 18 },
+    { key: "N2", label: "氮气 N₂", mass: 28, colorVar: "--viz-series-2", count: 18 },
+    { key: "O2", label: "氧气 O₂", mass: 32, colorVar: "--viz-series-3", count: 18 },
+    { key: "Xe", label: "氙气 Xe", mass: 131, colorVar: "--viz-series-4", count: 18 }
+  ];
+  const temperatureCurves = [100, 300, 900];
+  const steps = [
+    { title: "① 单个粒子的速度是三维矢量", formula: "v⃗ = (vₓ, vᵧ, v_z)　·　v = √(vₓ² + vᵧ² + v_z²)" },
+    { title: "② 大量微观速度被收集成统计样本", formula: "Hⱼ = count(v ∈ [vⱼ, vⱼ₊₁))　·　N → ∞" },
+    { title: "③ 直方图收敛到麦克斯韦–玻尔兹曼分布", formula: "f(v) = 4π(m/2πkT)³ᐟ²v² exp(−mv²/2kT)" },
+    { title: "④ 温度升高，分布右移、展宽、峰值降低", formula: "vₘₚ = √(2kT/m)　·　T ↑ ⇒ vₘₚ ↑" },
+    { title: "⑤ 质量决定速度尺度，但不改变平均动能", formula: "vₘₚ = √(2kT/m)　·　⟨Eₖ⟩ = 3kT/2" }
+  ];
+
+  let particles = [];
+  let samples = [];
+  let running = true;
+  let energyMode = false;
+  let targetTemperature = 300;
+  let yaw = -0.55;
+  let pitch = 0.32;
+  let zoom = 1;
+  let dragging = false;
+  let pointerX = 0;
+  let pointerY = 0;
+  let teaching = false;
+  let teachingStart = 0;
+  let currentStep = 4;
+  let lastTutorialTemp = 300;
+  let lastFrame = performance.now();
+  let sampleTimer = 0;
+  let trailTimer = 0;
+  let highlightGas = -1;
+  let recorder = null;
+  let recordingCanvas = null;
+  let recordingCtx = null;
+  let recordingChunks = [];
+  let recordingStopTimer = 0;
+
+  const css = name => getComputedStyle(root).getPropertyValue(name).trim();
+  const gasColor = gas => css(gas.colorVar) || css("--foreground");
+
+  function fitCanvas(canvas, context) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h };
+  }
+
+  function gaussian() {
+    let a = 0;
+    let b = 0;
+    while (!a) a = Math.random();
+    while (!b) b = Math.random();
+    return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b);
+  }
+
+  function randomPosition(existing) {
+    let candidate = { x: 0, y: 0, z: 0 };
+    for (let attempt = 0; attempt < 120; attempt++) {
+      candidate = {
+        x: -0.88 + Math.random() * 1.76,
+        y: -0.88 + Math.random() * 1.76,
+        z: -0.88 + Math.random() * 1.76
+      };
+      let clear = true;
+      for (const other of existing) {
+        if (Math.hypot(candidate.x - other.x, candidate.y - other.y, candidate.z - other.z) < particleRadius * 2.15) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) break;
+    }
+    return candidate;
+  }
+
+  function createParticles() {
+    particles = [];
+    for (let gasIndex = 0; gasIndex < gasSpecs.length; gasIndex++) {
+      const gas = gasSpecs[gasIndex];
+      const sigma = Math.sqrt(kB * targetTemperature / (gas.mass * atomicMass));
+      for (let n = 0; n < gas.count; n++) {
+        const pos = randomPosition(particles);
+        particles.push({
+          x: pos.x, y: pos.y, z: pos.z,
+          vx: gaussian() * sigma,
+          vy: gaussian() * sigma,
+          vz: gaussian() * sigma,
+          gasIndex,
+          massU: gas.mass,
+          trail: []
+        });
+      }
+    }
+    removeCenterOfMassDrift();
+    samples = [];
+  }
+
+  function removeCenterOfMassDrift() {
+    let px = 0;
+    let py = 0;
+    let pz = 0;
+    let totalMass = 0;
+    for (const p of particles) {
+      px += p.vx * p.massU;
+      py += p.vy * p.massU;
+      pz += p.vz * p.massU;
+      totalMass += p.massU;
+    }
+    const dx = px / totalMass;
+    const dy = py / totalMass;
+    const dz = pz / totalMass;
+    for (const p of particles) {
+      p.vx -= dx;
+      p.vy -= dy;
+      p.vz -= dz;
+    }
+  }
+
+  function rescaleTemperature(nextTemperature) {
+    const current = instantaneousTemperature();
+    if (current > 0) {
+      const factor = Math.sqrt(nextTemperature / current);
+      for (const p of particles) {
+        p.vx *= factor;
+        p.vy *= factor;
+        p.vz *= factor;
+      }
+    }
+    targetTemperature = nextTemperature;
+    temperatureInput.value = String(Math.round(nextTemperature));
+    temperatureOut.textContent = Math.round(nextTemperature) + " K";
+    samples = [];
+  }
+
+  function particleEnergy(p) {
+    const speed2 = p.vx * p.vx + p.vy * p.vy + p.vz * p.vz;
+    return 0.5 * p.massU * atomicMass * speed2;
+  }
+
+  function instantaneousTemperature() {
+    if (!particles.length) return targetTemperature;
+    let total = 0;
+    for (const p of particles) total += particleEnergy(p);
+    return (2 * total) / (3 * particles.length * kB);
+  }
+
+  function updatePhysics(dt) {
+    const positionScale = 0.00038;
+    const wall = 1 - particleRadius;
+    for (const p of particles) {
+      p.x += p.vx * positionScale * dt;
+      p.y += p.vy * positionScale * dt;
+      p.z += p.vz * positionScale * dt;
+      if (p.x < -wall) { p.x = -wall; p.vx = Math.abs(p.vx); }
+      if (p.x > wall) { p.x = wall; p.vx = -Math.abs(p.vx); }
+      if (p.y < -wall) { p.y = -wall; p.vy = Math.abs(p.vy); }
+      if (p.y > wall) { p.y = wall; p.vy = -Math.abs(p.vy); }
+      if (p.z < -wall) { p.z = -wall; p.vz = Math.abs(p.vz); }
+      if (p.z > wall) { p.z = wall; p.vz = -Math.abs(p.vz); }
+    }
+
+    const minDistance = particleRadius * 2;
+    for (let i = 0; i < particles.length; i++) {
+      const a = particles[i];
+      for (let j = i + 1; j < particles.length; j++) {
+        const b = particles[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dz = a.z - b.z;
+        const distance2 = dx * dx + dy * dy + dz * dz;
+        if (distance2 <= 0 || distance2 >= minDistance * minDistance) continue;
+        const distance = Math.sqrt(distance2);
+        const nx = dx / distance;
+        const ny = dy / distance;
+        const nz = dz / distance;
+        const relativeNormal = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny + (a.vz - b.vz) * nz;
+        const overlap = minDistance - distance;
+        const massSum = a.massU + b.massU;
+        a.x += nx * overlap * (b.massU / massSum);
+        a.y += ny * overlap * (b.massU / massSum);
+        a.z += nz * overlap * (b.massU / massSum);
+        b.x -= nx * overlap * (a.massU / massSum);
+        b.y -= ny * overlap * (a.massU / massSum);
+        b.z -= nz * overlap * (a.massU / massSum);
+        if (relativeNormal < 0) {
+          const impulse = (-2 * relativeNormal) / (1 / a.massU + 1 / b.massU);
+          a.vx += impulse * nx / a.massU;
+          a.vy += impulse * ny / a.massU;
+          a.vz += impulse * nz / a.massU;
+          b.vx -= impulse * nx / b.massU;
+          b.vy -= impulse * ny / b.massU;
+          b.vz -= impulse * nz / b.massU;
+        }
+      }
+    }
+
+    trailTimer += dt;
+    if (trailTimer > 0.045) {
+      trailTimer = 0;
+      for (const p of particles) {
+        p.trail.push({ x: p.x, y: p.y, z: p.z });
+        if (p.trail.length > 9) p.trail.shift();
+      }
+    }
+  }
+
+  function rotatePoint(point) {
+    const cy = Math.cos(yaw);
+    const sy = Math.sin(yaw);
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    const x1 = point.x * cy - point.z * sy;
+    const z1 = point.x * sy + point.z * cy;
+    const y1 = point.y * cp - z1 * sp;
+    const z2 = point.y * sp + z1 * cp;
+    return { x: x1, y: y1, z: z2 };
+  }
+
+  function project(point, w, h) {
+    const r = rotatePoint(point);
+    const base = Math.min(w, h);
+    const perspective = zoom * 1.65 / (r.z + 3.8);
+    return { x: w / 2 + r.x * perspective * base, y: h / 2 - r.y * perspective * base, z: r.z, scale: perspective };
+  }
+
+  function drawCube(context, w, h) {
+    const corners = [];
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) corners.push({ x, y, z });
+    const edges = [];
+    for (let i = 0; i < corners.length; i++) {
+      for (let j = i + 1; j < corners.length; j++) {
+        const a = corners[i];
+        const b = corners[j];
+        const changes = Number(a.x !== b.x) + Number(a.y !== b.y) + Number(a.z !== b.z);
+        if (changes === 1) edges.push([a, b]);
+      }
+    }
+    context.strokeStyle = css("--border");
+    context.lineWidth = 1.2;
+    for (const edge of edges) {
+      const a = project(edge[0], w, h);
+      const b = project(edge[1], w, h);
+      context.beginPath();
+      context.moveTo(a.x, a.y);
+      context.lineTo(b.x, b.y);
+      context.stroke();
+    }
+  }
+
+  function drawArrow(context, p, w, h) {
+    const speed = Math.hypot(p.vx, p.vy, p.vz);
+    if (!speed) return;
+    const length = 0.75;
+    const end = {
+      x: p.x + p.vx / speed * length,
+      y: p.y + p.vy / speed * length,
+      z: p.z + p.vz / speed * length
+    };
+    const a = project(p, w, h);
+    const b = project(end, w, h);
+    const color = gasColor(gasSpecs[p.gasIndex]);
+    context.strokeStyle = color;
+    context.fillStyle = color;
+    context.lineWidth = 2.4;
+    context.beginPath();
+    context.moveTo(a.x, a.y);
+    context.lineTo(b.x, b.y);
+    context.stroke();
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    context.beginPath();
+    context.moveTo(b.x, b.y);
+    context.lineTo(b.x - 10 * Math.cos(angle - 0.45), b.y - 10 * Math.sin(angle - 0.45));
+    context.lineTo(b.x - 10 * Math.cos(angle + 0.45), b.y - 10 * Math.sin(angle + 0.45));
+    context.closePath();
+    context.fill();
+  }
+
+  function drawChamber() {
+    const size = fitCanvas(chamber, ctx3);
+    const w = size.w;
+    const h = size.h;
+    ctx3.clearRect(0, 0, w, h);
+    drawCube(ctx3, w, h);
+
+    const ordered = particles.map(p => ({ p, depth: rotatePoint(p).z })).sort((a, b) => a.depth - b.depth);
+    for (const item of ordered) {
+      const p = item.p;
+      const color = gasColor(gasSpecs[p.gasIndex]);
+      const faded = highlightGas >= 0 && p.gasIndex !== highlightGas;
+      if (p.trail.length > 1) {
+        ctx3.strokeStyle = color;
+        ctx3.lineWidth = faded ? 0.7 : 1.3;
+        ctx3.globalAlpha = faded ? 0.08 : 0.24;
+        ctx3.beginPath();
+        for (let i = 0; i < p.trail.length; i++) {
+          const q = project(p.trail[i], w, h);
+          if (i === 0) ctx3.moveTo(q.x, q.y); else ctx3.lineTo(q.x, q.y);
+        }
+        ctx3.stroke();
+        ctx3.globalAlpha = 1;
+      }
+      const q = project(p, w, h);
+      const radius = Math.max(2.4, 7.2 * q.scale);
+      const glow = ctx3.createRadialGradient(q.x, q.y, 0, q.x, q.y, radius * 3.2);
+      glow.addColorStop(0, color);
+      glow.addColorStop(0.26, color);
+      glow.addColorStop(1, "transparent");
+      ctx3.globalAlpha = faded ? 0.17 : 0.82;
+      ctx3.fillStyle = glow;
+      ctx3.beginPath();
+      ctx3.arc(q.x, q.y, radius * 3.2, 0, Math.PI * 2);
+      ctx3.fill();
+      ctx3.globalAlpha = faded ? 0.3 : 1;
+      ctx3.fillStyle = color;
+      ctx3.beginPath();
+      ctx3.arc(q.x, q.y, radius, 0, Math.PI * 2);
+      ctx3.fill();
+      ctx3.globalAlpha = 1;
+    }
+    if (currentStep === 0 && particles.length) drawArrow(ctx3, particles.find(p => p.gasIndex === 1) || particles[0], w, h);
+  }
+
+  function speedPdf(v, temperature, massU) {
+    const mass = massU * atomicMass;
+    const factor = mass / (2 * Math.PI * kB * temperature);
+    return 4 * Math.PI * Math.pow(factor, 1.5) * v * v * Math.exp(-mass * v * v / (2 * kB * temperature));
+  }
+
+  function energyPdf(eEv, temperature) {
+    if (eEv <= 0) return 0;
+    const kTEv = kB * temperature / electronVolt;
+    return 2 / Math.sqrt(Math.PI) * Math.sqrt(eEv) / Math.pow(kTEv, 1.5) * Math.exp(-eEv / kTEv);
+  }
+
+  function lineDash(index) {
+    return index === 0 ? [] : index === 1 ? [8, 4] : index === 2 ? [2, 4] : [10, 3, 2, 3];
+  }
+
+  function drawFacet(context, rect, config) {
+    const fg = css("--foreground");
+    const muted = css("--muted-foreground");
+    const border = css("--border");
+    const left = rect.x + 48;
+    const right = rect.x + rect.w - 12;
+    const top = rect.y + 28;
+    const bottom = rect.y + rect.h - 36;
+    const pw = right - left;
+    const ph = bottom - top;
+
+    context.font = "12px system-ui, sans-serif";
+    context.fillStyle = fg;
+    context.textAlign = "left";
+    context.textBaseline = "middle";
+    context.fillText(config.title, left, rect.y + 12);
+    context.strokeStyle = border;
+    context.lineWidth = 1;
+    context.fillStyle = muted;
+    for (let i = 0; i <= 3; i++) {
+      const y = bottom - i / 3 * ph;
+      context.beginPath();
+      context.moveTo(left, y);
+      context.lineTo(right, y);
+      context.stroke();
+    }
+
+    let maxY = 0;
+    for (const series of config.series) {
+      for (let i = 0; i <= 160; i++) maxY = Math.max(maxY, series.pdf(config.maxX * i / 160));
+    }
+    const bins = new Array(30).fill(0);
+    const binWidth = config.maxX / bins.length;
+    if (config.samples && config.samples.length) {
+      for (const value of config.samples) {
+        const index = Math.floor(value / binWidth);
+        if (index >= 0 && index < bins.length) bins[index]++;
+      }
+      for (const count of bins) maxY = Math.max(maxY, count / (config.samples.length * binWidth));
+    }
+    maxY *= 1.14;
+
+    if (config.samples && config.samples.length) {
+      context.fillStyle = gasColor(gasSpecs[1]);
+      context.globalAlpha = 0.42;
+      for (let i = 0; i < bins.length; i++) {
+        const density = bins[i] / (config.samples.length * binWidth);
+        const barHeight = density / maxY * ph;
+        const x = left + i / bins.length * pw;
+        context.fillRect(x + 1, bottom - barHeight, Math.max(1, pw / bins.length - 2), barHeight);
+      }
+      context.globalAlpha = 1;
+    }
+
+    const visibleSeries = currentStep < 2 ? config.series.slice(0, 1) : config.series;
+    for (let s = 0; s < visibleSeries.length; s++) {
+      const series = visibleSeries[s];
+      context.strokeStyle = series.color;
+      context.lineWidth = series.emphasis ? 3 : 2;
+      context.setLineDash(lineDash(s));
+      context.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const value = config.maxX * i / 180;
+        const x = left + i / 180 * pw;
+        const y = bottom - series.pdf(value) / maxY * ph;
+        if (i === 0) context.moveTo(x, y); else context.lineTo(x, y);
+      }
+      context.stroke();
+    }
+    context.setLineDash([]);
+
+    context.strokeStyle = fg;
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.moveTo(left, top);
+    context.lineTo(left, bottom);
+    context.lineTo(right, bottom);
+    context.stroke();
+    context.fillStyle = muted;
+    context.textAlign = "center";
+    context.textBaseline = "top";
+    for (let i = 0; i <= 4; i++) {
+      const value = config.maxX * i / 4;
+      const label = energyMode ? value.toFixed(value < 1 ? 2 : 1) : Math.round(value).toLocaleString("zh-CN");
+      context.fillText(label, left + i / 4 * pw, bottom + 7);
+    }
+    context.fillStyle = fg;
+    context.fillText(config.xLabel, left + pw / 2, rect.y + rect.h - 14);
+    context.save();
+    context.translate(rect.x + 14, top + ph / 2);
+    context.rotate(-Math.PI / 2);
+    context.fillText("概率密度", 0, 0);
+    context.restore();
+  }
+
+  function drawChart() {
+    const size = fitCanvas(chart, ctx2);
+    const w = size.w;
+    const h = size.h;
+    ctx2.clearRect(0, 0, w, h);
+    const maxTemperature = Math.max(900, targetTemperature);
+    const maxSpeed = 4.3 * Math.sqrt(kB * maxTemperature / (gasSpecs[0].mass * atomicMass));
+    const maxEnergyEv = 8 * kB * maxTemperature / electronVolt;
+    const maxX = energyMode ? maxEnergyEv : maxSpeed;
+    const nitrogenSamples = samples.map(sample => energyMode ? sample.energyEv : sample.speed);
+    const tempSeries = temperatureCurves.map((temperature, index) => ({
+      color: css("--viz-series-" + (index + 1)),
+      emphasis: temperature === 300,
+      pdf: value => energyMode ? energyPdf(value, temperature) : speedPdf(value, temperature, 28)
+    }));
+    if (!temperatureCurves.includes(Math.round(targetTemperature))) {
+      tempSeries.push({ color: css("--viz-series-5"), emphasis: true, pdf: value => energyMode ? energyPdf(value, targetTemperature) : speedPdf(value, targetTemperature, 28) });
+    }
+    const gasSeries = gasSpecs.map(gas => ({
+      color: gasColor(gas),
+      emphasis: gas.key === "N2",
+      pdf: value => energyMode ? energyPdf(value, targetTemperature) : speedPdf(value, targetTemperature, gas.mass)
+    }));
+
+    drawFacet(ctx2, { x: 0, y: 0, w, h: h / 2 }, {
+      title: energyMode ? "温度对比 · 动能分布（100 / 300 / 900 K）" : "温度对比 · 氮气速率（100 / 300 / 900 K）",
+      maxX,
+      xLabel: energyMode ? "动能 E（eV）" : "速率 v（m/s）",
+      samples: currentStep >= 1 ? nitrogenSamples : [],
+      series: tempSeries
+    });
+    drawFacet(ctx2, { x: 0, y: h / 2, w, h: h / 2 }, {
+      title: energyMode ? "气体对比 · 曲线完全重合（同温度）" : "气体对比 · H₂ / N₂ / O₂ / Xe（同温度）",
+      maxX,
+      xLabel: energyMode ? "动能 E（eV）" : "速率 v（m/s）",
+      samples: [],
+      series: gasSeries
+    });
+  }
+
+  function updateMetrics() {
+    let sumSpeed = 0;
+    let sumEnergy = 0;
+    for (const p of particles) {
+      sumSpeed += Math.hypot(p.vx, p.vy, p.vz);
+      sumEnergy += particleEnergy(p);
+    }
+    const count = Math.max(1, particles.length);
+    const temperature = 2 * sumEnergy / (3 * count * kB);
+    speedEl.textContent = Math.round(sumSpeed / count).toLocaleString("zh-CN") + " m/s";
+    tempLiveEl.textContent = Math.round(temperature) + " K";
+    energyEl.textContent = (sumEnergy / count / electronVolt).toFixed(3) + " eV";
+    pressureEl.textContent = (count * kB * temperature / volume / 1000).toFixed(1) + " kPa";
+  }
+
+  function collectSamples(dt) {
+    sampleTimer += dt;
+    if (sampleTimer < 0.075) return;
+    sampleTimer = 0;
+    for (const p of particles) {
+      if (p.gasIndex !== 1) continue;
+      samples.push({ speed: Math.hypot(p.vx, p.vy, p.vz), energyEv: particleEnergy(p) / electronVolt });
+    }
+    if (samples.length > 4500) samples.splice(0, samples.length - 4500);
+  }
+
+  function setStep(index) {
+    currentStep = Math.max(0, Math.min(4, index));
+    const info = steps[currentStep];
+    stepTitle.textContent = info.title;
+    stepFormula.textContent = info.formula;
+    root.querySelectorAll("[data-kg-step]").forEach(button => {
+      button.setAttribute("aria-pressed", Number(button.dataset.kgStep) === currentStep ? "true" : "false");
+    });
+    highlightGas = currentStep === 4 ? 0 : -1;
+    root.classList.remove("is-teaching");
+    void root.offsetWidth;
+    if (teaching) root.classList.add("is-teaching");
+  }
+
+  function updateTeaching(now) {
+    if (!teaching) {
+      progressFill.style.transform = "scaleX(1)";
+      return;
+    }
+    const elapsed = (now - teachingStart) / 1000;
+    const progress = Math.min(1, elapsed / 30);
+    progressFill.style.transform = "scaleX(" + progress + ")";
+    const nextStep = Math.min(4, Math.floor(elapsed / 6));
+    if (nextStep !== currentStep) setStep(nextStep);
+    yaw += 0.0018;
+    if (currentStep === 3) {
+      const local = elapsed - 18;
+      const nextTemp = local < 2 ? 100 : local < 4 ? 300 : 900;
+      if (nextTemp !== lastTutorialTemp) {
+        lastTutorialTemp = nextTemp;
+        rescaleTemperature(nextTemp);
+      }
+    }
+    if (currentStep === 4) highlightGas = Math.min(3, Math.floor((elapsed - 24) / 1.5));
+    if (elapsed >= 30) stopTeaching();
+  }
+
+  function startTeaching() {
+    teaching = true;
+    teachingStart = performance.now();
+    lastTutorialTemp = targetTemperature;
+    teachButton.textContent = "停止教学";
+    root.classList.add("is-teaching");
+    setStep(0);
+    running = true;
+    playButton.textContent = "暂停碰撞";
+    playButton.setAttribute("aria-pressed", "false");
+    statusEl.textContent = "30秒教学正在播放：微观速度将逐步汇聚成统计规律。";
+  }
+
+  function stopTeaching() {
+    teaching = false;
+    teachButton.textContent = "播放30秒教学";
+    root.classList.remove("is-teaching");
+    highlightGas = -1;
+    progressFill.style.transform = "scaleX(1)";
+    statusEl.textContent = energyMode ? "能量分布与粒子质量无关，只由温度决定。" : "绿色条形为氮气模拟样本；曲线为理论分布。";
+  }
+
+  function drawRecordingFrame() {
+    if (!recordingCtx || !recordingCanvas) return;
+    const c = recordingCtx;
+    const w = recordingCanvas.width;
+    const h = recordingCanvas.height;
+    c.fillStyle = css("--background") || "#090b11";
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = css("--foreground") || "#f4f6fb";
+    c.textAlign = "center";
+    c.font = "500 34px system-ui, sans-serif";
+    c.fillText("麦克斯韦–玻尔兹曼分布", w / 2, 62);
+    c.font = "22px system-ui, sans-serif";
+    c.fillStyle = css("--muted-foreground") || "#9aa3b2";
+    c.fillText(steps[currentStep].title, w / 2, 101);
+    c.drawImage(chamber, 35, 130, 650, 650);
+    c.drawImage(chart, 35, 815, 650, 360);
+    c.fillStyle = css("--foreground") || "#f4f6fb";
+    c.font = "24px Georgia, serif";
+    c.fillText(steps[currentStep].formula, w / 2, 1224);
+    c.font = "22px system-ui, sans-serif";
+    c.fillText("T = " + Math.round(instantaneousTemperature()) + " K   ·   " + speedEl.textContent + "   ·   " + energyEl.textContent, w / 2, 1270);
+  }
+
+  function startRecording() {
+    if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
+      statusEl.textContent = "当前浏览器不支持画布录制；可使用系统录屏导出竖屏画面。";
+      return;
+    }
+    recordingCanvas = document.createElement("canvas");
+    recordingCanvas.width = 720;
+    recordingCanvas.height = 1280;
+    recordingCtx = recordingCanvas.getContext("2d");
+    const stream = recordingCanvas.captureStream(30);
+    const candidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type)) || "";
+    recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    recordingChunks = [];
+    recorder.ondataavailable = event => { if (event.data && event.data.size) recordingChunks.push(event.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(recordingChunks, { type: recorder.mimeType || "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "maxwell-boltzmann-vertical-30s.webm";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      exportButton.textContent = "导出30秒竖屏视频";
+      statusEl.textContent = "竖屏视频已生成；如未自动下载，请检查浏览器下载权限。";
+      recorder = null;
+      recordingCtx = null;
+      recordingCanvas = null;
+    };
+    recorder.start(250);
+    root.classList.add("is-portrait");
+    portraitButton.textContent = "退出9:16预览";
+    portraitButton.setAttribute("aria-pressed", "true");
+    exportButton.textContent = "停止并导出";
+    startTeaching();
+    statusEl.textContent = "正在录制30秒竖屏教学视频…";
+    clearTimeout(recordingStopTimer);
+    recordingStopTimer = setTimeout(stopRecording, 30000);
+  }
+
+  function stopRecording() {
+    clearTimeout(recordingStopTimer);
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+  }
+
+  function animate(now) {
+    const dt = Math.min(0.03, Math.max(0, (now - lastFrame) / 1000));
+    lastFrame = now;
+    updateTeaching(now);
+    if (running) {
+      updatePhysics(dt);
+      collectSamples(dt);
+    }
+    drawChamber();
+    drawChart();
+    updateMetrics();
+    if (recorder) drawRecordingFrame();
+    requestAnimationFrame(animate);
+  }
+
+  temperatureInput.addEventListener("input", () => {
+    const next = Number(temperatureInput.value);
+    rescaleTemperature(next);
+    temperatureOut.textContent = next + " K";
+  });
+  playButton.addEventListener("click", () => {
+    running = !running;
+    playButton.textContent = running ? "暂停碰撞" : "继续碰撞";
+    playButton.setAttribute("aria-pressed", running ? "false" : "true");
+  });
+  resetButton.addEventListener("click", () => { createParticles(); statusEl.textContent = "粒子速度已按当前温度重新采样。"; });
+  modeButton.addEventListener("click", () => {
+    energyMode = !energyMode;
+    modeButton.textContent = energyMode ? "切换到速度" : "切换到能量";
+    modeButton.setAttribute("aria-pressed", energyMode ? "true" : "false");
+    statusEl.textContent = energyMode ? "能量分布与粒子质量无关：四种气体曲线完全重合。" : "轻粒子的速度分布更靠右，重粒子的速度分布更靠左。";
+  });
+  teachButton.addEventListener("click", () => teaching ? stopTeaching() : startTeaching());
+  root.querySelectorAll("[data-kg-step]").forEach(button => button.addEventListener("click", () => { stopTeaching(); setStep(Number(button.dataset.kgStep)); }));
+  portraitButton.addEventListener("click", () => {
+    const active = root.classList.toggle("is-portrait");
+    portraitButton.textContent = active ? "退出9:16预览" : "9:16 竖屏预览";
+    portraitButton.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  exportButton.addEventListener("click", () => recorder ? stopRecording() : startRecording());
+
+  chamber.addEventListener("pointerdown", event => {
+    dragging = true;
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    chamber.setPointerCapture(event.pointerId);
+  });
+  chamber.addEventListener("pointermove", event => {
+    if (!dragging) return;
+    yaw += (event.clientX - pointerX) * 0.009;
+    pitch = Math.max(-1.15, Math.min(1.15, pitch + (event.clientY - pointerY) * 0.009));
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+  });
+  chamber.addEventListener("pointerup", event => { dragging = false; chamber.releasePointerCapture(event.pointerId); });
+  chamber.addEventListener("pointercancel", () => { dragging = false; });
+  chamber.addEventListener("wheel", event => {
+    event.preventDefault();
+    zoom = Math.max(0.72, Math.min(1.45, zoom * Math.exp(-event.deltaY * 0.001)));
+  }, { passive: false });
+
+  window.addEventListener("resize", () => { drawChamber(); drawChart(); });
+  legendEl.innerHTML = gasSpecs.map(gas => "<span class=\"kg-key\"><span class=\"kg-dot\" style=\"--kg-color:" + gasColor(gas) + "\"></span>" + gas.label + "</span>").join("");
+  createParticles();
+  setStep(4);
+  requestAnimationFrame(animate);
+})();
+</script>

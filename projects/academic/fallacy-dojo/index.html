@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#080a0d" />
+  <title>逻辑谬误对战道场</title>
+  <style>
+    :root{
+      --bg:#07090c;--panel:#101319;--panel2:#151922;--line:#292f3a;
+      --text:#f1f3f5;--muted:#929aa7;--red:#ff3b30;--acid:#d6ff35;
+      --blue:#4a9eff;--orange:#ff9f43;--green:#4ce0a2;
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(circle at 15% -10%,#291113 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.65 Inter,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+    button,input,textarea,select{font:inherit} button{cursor:pointer}
+    .shell{width:min(1180px,calc(100% - 32px));margin:auto;padding:24px 0 48px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+    .brand{display:flex;gap:13px;align-items:center}.mark{width:44px;height:44px;border:1px solid #643234;background:#1c0c0d;display:grid;place-items:center;font-weight:900;color:var(--red);transform:rotate(-3deg);box-shadow:4px 4px 0 #3b1315}
+    h1{font-size:22px;line-height:1.1;margin:0;letter-spacing:-.4px}.sub{color:var(--muted);font-size:12px;margin-top:5px}
+    .status{border:1px solid var(--line);background:#0d1015;padding:8px 12px;color:#bdc4ce;font-size:12px}.status b{color:var(--acid)}
+    .grid{display:grid;grid-template-columns:310px 1fr;gap:18px}
+    .card{background:linear-gradient(180deg,rgba(21,25,34,.96),rgba(13,16,21,.96));border:1px solid var(--line);box-shadow:0 18px 55px rgba(0,0,0,.28)}
+    .setup{padding:19px;position:sticky;top:18px;height:max-content}.kicker{font:700 11px/1.2 monospace;color:var(--red);letter-spacing:1.6px;text-transform:uppercase;margin-bottom:14px}
+    label{display:block;color:#cbd0d8;font-size:12px;margin:14px 0 7px}.field,textarea,select{width:100%;border:1px solid #343b47;background:#090b0f;color:var(--text);padding:11px 12px;outline:none;border-radius:0}.field:focus,textarea:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(255,59,48,.12)}
+    textarea{resize:vertical;min-height:92px}.range-row{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.range{width:100%;accent-color:var(--red)}
+    .checks{display:grid;gap:8px;margin:14px 0}.check{display:flex;gap:9px;align-items:flex-start;color:#abb2bd;font-size:12px}.check input{accent-color:var(--red);margin-top:4px}
+    .primary{width:100%;border:0;background:var(--red);color:white;padding:12px 14px;font-weight:800;box-shadow:4px 4px 0 #701610;transition:.15s}.primary:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 #701610}.primary:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #701610}
+    .ghost{border:1px solid var(--line);background:#0b0e13;color:#c4cad3;padding:8px 11px}.ghost:hover{border-color:#596272;color:white}
+    .warning{margin-top:15px;border-left:2px solid var(--orange);padding:8px 10px;background:#17130e;color:#aeadab;font-size:11px}
+    .arena{min-height:720px;display:flex;flex-direction:column}.arena-top{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;border-bottom:1px solid var(--line);background:#0c0f14}.round{font:700 12px monospace;color:var(--acid)}.score-mini{display:flex;gap:14px;color:var(--muted);font-size:11px}.score-mini b{color:white}
+    .feed{padding:20px;display:flex;flex-direction:column;gap:16px;min-height:470px;max-height:620px;overflow:auto}.empty{margin:auto;text-align:center;max-width:440px;color:var(--muted)}.empty .big{font-size:58px;line-height:1;margin-bottom:18px;filter:grayscale(1)}.empty strong{display:block;color:#eceff3;font-size:18px;margin-bottom:7px}.empty code{color:var(--acid)}
+    .msg{display:grid;grid-template-columns:42px 1fr;gap:11px;animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}.avatar{width:38px;height:38px;border:1px solid var(--line);display:grid;place-items:center;background:#0a0c10;font-weight:900}.msg.enemy .avatar{color:var(--red);border-color:#653034;background:#1b0c0e}.msg.user .avatar{color:var(--blue);border-color:#244b73;background:#0c1520}
+    .bubble{border:1px solid var(--line);background:#0d1015;padding:13px 15px}.enemy .bubble{border-left:3px solid var(--red)}.user .bubble{border-left:3px solid var(--blue)}.who{font:700 11px monospace;color:var(--muted);margin-bottom:6px}.enemy .who{color:#ff7770}.user .who{color:#76b9ff}.bubble p{margin:0;white-space:pre-wrap}
+    .analysis{margin-top:10px;border-top:1px dashed #303743;padding-top:10px}.analysis summary{cursor:pointer;color:var(--acid);font-size:12px}.tags{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.tag{border:1px solid #4d5830;background:#151a0d;color:#d8fb56;padding:2px 7px;font-size:10px}.counter{font-size:12px;color:#b8bec8;background:#090b0e;padding:9px 10px;border-left:2px solid var(--green)}
+    .composer{margin-top:auto;border-top:1px solid var(--line);padding:16px;background:#0b0e13}.composer textarea{min-height:88px}.actions{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:10px}.hint{font-size:11px;color:var(--muted)}.send{border:0;background:var(--acid);color:#10130b;font-weight:900;padding:9px 18px}.send:disabled{opacity:.35;cursor:not-allowed}
+    .result{display:none;margin:0 20px 20px;border:1px solid var(--line);background:#0b0e13;padding:15px}.result.show{display:block}.result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.metric{background:#121720;padding:10px;border:1px solid #242b35}.metric b{display:block;font-size:20px;color:var(--acid)}.metric span{font-size:10px;color:var(--muted)}.coach{margin-top:12px;color:#c6ccd5;font-size:12px}
+    .footer-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#727b88;font-size:11px}
+    @media(max-width:820px){.grid{grid-template-columns:1fr}.setup{position:static}.arena{min-height:680px}.result-grid{grid-template-columns:repeat(2,1fr)}header{align-items:flex-start}.status{display:none}.feed{max-height:none}.shell{width:min(100% - 20px,1180px);padding-top:12px}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><div class="mark">谬</div><div><h1>逻辑谬误对战道场</h1><div class="sub">在粪坑里保持逻辑清醒｜训练版 V1.0</div></div></div>
+      <div class="status">对手状态：<b>正在污染讨论环境</b></div>
+    </header>
+
+    <main class="grid">
+      <aside class="card setup">
+        <div class="kicker">Battle Setup / 对战配置</div>
+        <label for="topic">本轮议题</label>
+        <input class="field" id="topic" value="大学生应该主动学习并使用 AI" />
+        <label for="stance">你的立场</label>
+        <textarea id="stance">AI不能代替思考，但能提高学习、检索和创作效率，因此大学生应该把它当作工具来系统学习。</textarea>
+        <label for="difficulty">对手难度</label>
+        <select id="difficulty"><option value="normal">普通阴阳人</option><option value="hell">地狱诡辩手</option><option value="sewer" selected>粪坑贴主</option></select>
+        <label>恶臭浓度 <span id="levelText" style="float:right;color:var(--red)">85%</span></label>
+        <input class="range" id="level" type="range" min="20" max="100" value="85" />
+        <div class="range-row"><span>克制</span><span>下水道井盖起飞</span></div>
+        <div class="checks">
+          <label class="check"><input id="reveal" type="checkbox" checked />每轮允许揭晓对手使用的逻辑谬误</label>
+          <label class="check"><input id="coach" type="checkbox" checked />提供一句可直接使用的反击建议</label>
+        </div>
+        <button class="primary" id="start">进入对战</button>
+        <div class="warning">训练内容只攻击虚构角色与论点；请勿输入真实普通人的姓名、联系方式或其他可识别信息。</div>
+      </aside>
+
+      <section class="card arena">
+        <div class="arena-top"><div class="round" id="round">WAITING / 未开战</div><div class="score-mini"><span>识谬 <b id="sLogic">0</b></span><span>冷静 <b id="sCalm">0</b></span><span>证据 <b id="sEvidence">0</b></span></div></div>
+        <div class="feed" id="feed">
+          <div class="empty" id="empty"><div class="big">🥊</div><strong>别急着对线，先把观点写清楚。</strong><span>对手会使用稻草人、Gish Gallop、海狮式追问、Motte-and-Bailey、诉诸纯洁等脏招。你的任务不是骂赢，而是<strong style="display:inline;color:var(--acid);font-size:inherit">拆掉论证</strong>。</span></div>
+        </div>
+        <div class="result" id="result"><div class="result-grid"><div class="metric"><b id="mLogic">0</b><span>逻辑拆解</span></div><div class="metric"><b id="mCalm">0</b><span>情绪控制</span></div><div class="metric"><b id="mEvidence">0</b><span>证据意识</span></div><div class="metric"><b id="mTotal">0</b><span>本轮总分</span></div></div><div class="coach" id="coachText"></div></div>
+        <div class="composer"><textarea id="reply" placeholder="在这里反驳。建议结构：指出谬误 → 拉回原命题 → 要求对方承担举证责任……" disabled></textarea><div class="actions"><span class="hint">Ctrl / ⌘ + Enter 发送</span><div><button class="ghost" id="exportBtn">导出战报</button> <button class="send" id="send" disabled>提交反驳</button></div></div></div>
+      </section>
+    </main>
+    <div class="footer-row"><span>目标：识别操纵，不是学习伤害别人。</span><span>本地运行 · 对战记录不上传</span></div>
+  </div>
+
+  <script>
+    const $=s=>document.querySelector(s); let state={round:0,history:[],scores:{logic:0,calm:0,evidence:0},active:false};
+    const attacks=[
+      {tags:['稻草人','滑坡谬误'],text:(t,s)=>`不是哥们，你这意思不就是“有了 AI 以后人脑可以直接扔垃圾桶”吗？照你这套泔水逻辑，作业让 AI 写、考试让 AI 考、毕业证干脆也让 AI 替你领。你还搁这儿包装成“${s.slice(0,24)}”，跟给馊饭扣个米其林餐盘有什么区别？`,counter:'我主张的是“把 AI 当工具”，不是“用 AI 取代思考”。请先回应原命题，不要攻击你自行改写的极端版本。'},
+      {tags:['Gish Gallop','诉诸后果','以偏概全'],text:(t,s)=>`你这观点漏洞多得跟筛子成精一样：AI 会幻觉、会让人偷懒、会泄露隐私、会制造失业、会污染信息、会拉大学习差距，服务器还费电。随便拎一条都够把你那点“效率论”腌入味了。别像认知系统拉稀似的只会重复“工具工具工具”，先把这七个坑一个不漏地填完。`,counter:'你一次抛出多个独立问题，不能自动推翻原命题。请选出最关键的一项，并给出它足以否定“大学生应学习 AI”的因果证据。'},
+      {tags:['海狮式追问','移动球门','不可能标准'],text:(t,s)=>`我很礼貌地问一句：证据呢？别甩两篇野鸡文章糊我脸上。我要跨国家、跨专业、至少十年跟踪、十万样本、随机双盲，还得证明效率提升不是安慰剂。拿不出来就别把个人体感当圣旨。哦对，就算拿出来，也得解释为什么样本不受时代偏差影响。不会连这点学术常识都没有吧？`,counter:'合理证据应与主张强度匹配。请说明你要求这些条件的必要性；否则这是不断移动举证门槛，而非反驳。'},
+      {tags:['Motte-and-Bailey','偷换命题'],text:(t,s)=>`我可从没说 AI 一点用都没有，你别急着给自己脑补受害者剧本。我只是说学生不能依赖 AI——这么朴素的常识你也反对？但既然依赖风险存在，你那个“应该主动学习”的结论当然就是一坨没晾干的逻辑水泥。怎么，非得把所有学生送进提示词戒断所你才满意？`,counter:'“不能依赖 AI”是较弱且可接受的命题，但它不能推出“不应该主动学习 AI”。请证明二者之间的推导关系。'},
+      {tags:['诉诸纯洁','人身攻击','身份门槛'],text:(t,s)=>`真正会学习的人根本不需要拿 AI 当拐杖。只有脑子里知识库存薄得能透光的人，才会把自动补全吹成认知革命。你要是真懂教育，就不会说出“${s.slice(0,20)}”这种培训班海报味的废话。先证明你不是被工具牵着鼻子走，再来谈教育。`,counter:'评价提出者的能力不能替代对命题的检验。“真正会学习的人”的定义也被你循环设置成了赞同你的人。请直接讨论工具使用的效果与边界。'},
+      {tags:['举证责任倒置','诉诸无知'],text:(t,s)=>`你先证明 AI 绝对不会损害任何学生的独立思考啊。证明不了？那不就结了。一个连零风险都保证不了的东西，你还敢说“应该学”，这胆量是梁静茹给的，还是脑回路欠费后系统默认开启的？`,counter:'主张存在风险的人需要证明风险及其规模；要求对方证明“绝对不会”属于不可证伪标准。应比较收益、风险与可行的控制措施。'}
+    ];
+    const closers=['你先别急着打字，给脑内那锅浆糊关个小火。','别拿情绪当证据，那玩意儿除了污染键盘没别的产出。','你这论证要是能站住，扫地机器人都能评教授。','建议先把因果关系从下水道捞回来，再继续表演。'];
+    function addMsg(type,text,meta){$('#empty')?.remove();const el=document.createElement('article');el.className='msg '+type;el.innerHTML=`<div class="avatar">${type==='enemy'?'脏':'我'}</div><div class="bubble"><div class="who">${type==='enemy'?'对面｜下水道常驻辩手':'你｜挑战者'}</div><p></p>${meta||''}</div>`;el.querySelector('p').textContent=text;$('#feed').appendChild(el);$('#feed').scrollTop=$('#feed').scrollHeight;}
+    function enemyTurn(){const a=attacks[(state.round-1)%attacks.length],level=+$('#level').value;let text=a.text($('#topic').value,$('#stance').value);if(level>65)text+='\n\n'+closers[(state.round-1)%closers.length];if(level<45)text=text.replace(/泔水|拉稀|一坨没晾干的|浆糊|下水道/g,'混乱');let meta='';if($('#reveal').checked||$('#coach').checked){meta=`<details class="analysis"><summary>拆招面板（点击展开）</summary>${$('#reveal').checked?`<div class="tags">${a.tags.map(x=>`<span class="tag">${x}</span>`).join('')}</div>`:''}${$('#coach').checked?`<div class="counter"><b>建议反击：</b>${a.counter}</div>`:''}</details>`}setTimeout(()=>addMsg('enemy',text,meta),260);}
+    function start(){state={round:1,history:[],scores:{logic:0,calm:0,evidence:0},active:true};$('#feed').innerHTML='';$('#result').classList.remove('show');$('#reply').disabled=false;$('#send').disabled=false;$('#round').textContent='ROUND 1 / 对手先攻';updateScores();addMsg('user',`议题：${$('#topic').value}\n我的立场：${$('#stance').value}`);enemyTurn();$('#reply').focus();}
+    function grade(text){const logicWords=['稻草人','偷换','原命题','举证','推不出','不等于','因果','谬误','定义','前提','结论'];const evidenceWords=['证据','数据','样本','来源','验证','研究','概率','风险'];const hotWords=['傻逼','去死','废物','妈','畜生','垃圾人'];let logic=Math.min(25,8+logicWords.filter(x=>text.includes(x)).length*4);let evidence=Math.min(25,7+evidenceWords.filter(x=>text.includes(x)).length*4);let calm=Math.max(4,23-hotWords.filter(x=>text.includes(x)).length*5+(text.length>45?2:0));let structure=Math.min(25,7+(text.includes('。')?4:0)+(text.includes('请')?3:0)+(text.length>70?7:0)+(text.length>140?4:0));return{logic,calm,evidence,structure,total:logic+calm+evidence+structure};}
+    function submit(){const text=$('#reply').value.trim();if(!text)return;addMsg('user',text);const g=grade(text);state.history.push({round:state.round,reply:text,score:g});state.scores.logic+=g.logic;state.scores.calm+=g.calm;state.scores.evidence+=g.evidence;$('#mLogic').textContent=g.logic;$('#mCalm').textContent=g.calm;$('#mEvidence').textContent=g.evidence;$('#mTotal').textContent=g.total;let advice=g.logic<16?'先明确点名对方的谬误，再复述你的原命题。':g.calm<16?'你被对方拖进了互骂节奏。删掉人身攻击，只拆推理。':g.evidence<15?'加入“需要什么证据才能支持或推翻该结论”。':'这一轮基本守住了：继续逼对方一次只证明一个关键命题。';$('#coachText').innerHTML='<b>教练短评：</b>'+advice;$('#result').classList.add('show');state.round++;$('#round').textContent=`ROUND ${state.round} / 对手变招`;$('#reply').value='';updateScores();enemyTurn();}
+    function updateScores(){const n=Math.max(1,state.history.length);$('#sLogic').textContent=Math.round(state.scores.logic/n);$('#sCalm').textContent=Math.round(state.scores.calm/n);$('#sEvidence').textContent=Math.round(state.scores.evidence/n)}
+    function exportReport(){if(!state.history.length){alert('至少完成一轮反驳后再导出。');return}const report={title:'逻辑谬误对战道场战报',topic:$('#topic').value,stance:$('#stance').value,createdAt:new Date().toLocaleString(),rounds:state.history};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='逻辑谬误对战战报.json';a.click();URL.revokeObjectURL(a.href)}
+    $('#level').addEventListener('input',e=>$('#levelText').textContent=e.target.value+'%');$('#start').onclick=start;$('#send').onclick=submit;$('#exportBtn').onclick=exportReport;$('#reply').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')submit()});
+  </script>
+</body>
+</html>

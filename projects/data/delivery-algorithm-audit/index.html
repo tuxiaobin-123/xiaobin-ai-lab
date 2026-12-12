@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>外卖算法审计 V1.0</title>
+<style>
+:root{
+  --bg:#f4f7fb; --panel:#ffffff; --text:#172033; --muted:#687386; --line:#dde4ef;
+  --accent:#315efb; --accent2:#6c8cff; --good:#138a5b; --warn:#c77b09; --bad:#c63d3d;
+  --shadow:0 10px 28px rgba(31,42,68,.08); --radius:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+header{background:linear-gradient(135deg,#203a8f,#315efb 65%,#6687ff);color:#fff;padding:30px 22px 34px}
+.header-inner{max-width:1200px;margin:auto}
+h1{margin:0 0 8px;font-size:30px;letter-spacing:.2px}
+header p{margin:0;color:rgba(255,255,255,.86);max-width:920px}
+main{max-width:1200px;margin:-18px auto 60px;padding:0 18px}
+.grid{display:grid;gap:16px}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card{padding:18px}
+.card .k{font-size:12px;color:var(--muted);margin-bottom:6px}.card .v{font-size:28px;font-weight:750}.card .s{font-size:12px;color:var(--muted);margin-top:5px}
+.panel{padding:20px;margin-bottom:16px}
+.panel h2{font-size:18px;margin:0 0 14px}
+.panel h3{font-size:15px;margin:18px 0 10px}
+.two{grid-template-columns:1.05fr .95fr}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;border:1px solid #cfd8e7;border-radius:10px;padding:10px 11px;background:#fff;color:var(--text);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(49,94,251,.10)}
+textarea{min-height:78px;resize:vertical}
+.row{display:grid;gap:11px;margin-bottom:11px}
+.btns{display:flex;gap:9px;flex-wrap:wrap}
+button{border:none;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:650}
+.primary{background:var(--accent);color:#fff}.secondary{background:#edf2ff;color:#2448c9}.ghost{background:#f1f4f8;color:#364256}.danger{background:#ffecec;color:#a62f2f}
+.note{border-left:4px solid var(--accent);background:#f0f4ff;border-radius:10px;padding:11px 13px;color:#44516a;font-size:13px}
+.warn{border-left-color:var(--warn);background:#fff8e9}
+.good{border-left-color:var(--good);background:#edf9f4}
+.small{font-size:12px;color:var(--muted)}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef2f8;color:#596579;font-size:11px;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:#58647a;background:#f8fafc;position:sticky;top:0}
+.table-wrap{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:12px}
+canvas{width:100%;height:270px;border:1px solid var(--line);border-radius:12px;background:#fff}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.metric{font-size:13px;padding:8px 10px;border-radius:10px;background:#f7f9fc;margin:6px 0}
+.kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#eef2f8;padding:2px 6px;border-radius:6px;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
+@media(max-width:850px){.cards,.two,.three,.four{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.cards,.two,.three,.four{grid-template-columns:1fr}h1{font-size:24px}main{padding:0 10px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <h1>外卖平台个性化定价算法审计 · V1.0</h1>
+    <p>30 天标准化采集 · 账号/设备交叉 · 证据哈希 · 本地数据 · 价差趋势。此工具只标记“异常价差”，不直接判定违法或“大数据杀熟”。</p>
+  </div>
+</header>
+
+<main>
+  <section class="grid cards">
+    <div class="card"><div class="k">累计观测</div><div class="v" id="mCount">0</div><div class="s">目标建议 ≥ 720</div></div>
+    <div class="card"><div class="k">实验轮次</div><div class="v" id="mSessions">0</div><div class="s">同店同品同时段成组</div></div>
+    <div class="card"><div class="k">平均轮次价差</div><div class="v" id="mGap">¥0.00</div><div class="s">每轮 max(final)-min(final)</div></div>
+    <div class="card"><div class="k">证据完整率</div><div class="v" id="mEvidence">0%</div><div class="s">截图或录像哈希已记录</div></div>
+  </section>
+
+  <section class="grid two">
+    <div class="panel">
+      <h2>① 新增一次价格观测</h2>
+      <div class="note">建议每个实验轮次依次完成 A/B/C/D 四个账号，尽量控制在 3–5 分钟内。每轮务必使用同一 <span class="kbd">session_id</span>。</div>
+
+      <h3>实验身份</h3>
+      <div class="row four">
+        <div><label>实验轮次 ID</label><input id="session_id" placeholder="例如 2026-09-01_1200_store01"/></div>
+        <div><label>时间</label><input id="timestamp" type="datetime-local"/></div>
+        <div><label>平台</label><select id="platform"><option>美团外卖</option><option>淘宝闪购</option><option>饿了么</option><option>其他</option></select></div>
+        <div><label>账号</label>
+          <select id="account_id">
+            <option value="A">A｜会员×高频</option>
+            <option value="B">B｜会员×低频</option>
+            <option value="C">C｜非会员×高频</option>
+            <option value="D">D｜非会员×低频</option>
+          </select>
+        </div>
+      </div>
+      <div class="row four">
+        <div><label>设备</label><select id="device_id"><option>Device-1</option><option>Device-2</option><option>Device-3</option><option>Device-4</option></select></div>
+        <div><label>会员状态</label><select id="membership"><option>会员</option><option>非会员</option></select></div>
+        <div><label>消费频率组</label><select id="frequency_group"><option>高频</option><option>低频</option></select></div>
+        <div><label>历史订单数（可选）</label><input id="historical_order_count" type="number" min="0" placeholder="例如 42"/></div>
+      </div>
+
+      <h3>店铺 / 商品 / 位置</h3>
+      <div class="row four">
+        <div><label>店铺 ID/名称</label><input id="store_id" placeholder="store01 / 门店名"/></div>
+        <div><label>商品 ID/名称</label><input id="product_id" placeholder="SKU01 / 商品名"/></div>
+        <div><label>位置标签</label><input id="location_label" placeholder="宿舍 / 教学楼 / 固定测试点"/></div>
+        <div><label>距离 km</label><input id="distance" type="number" step="0.01" min="0"/></div>
+      </div>
+      <div class="row three">
+        <div><label>纬度（可选）</label><input id="lat" type="number" step="0.000001"/></div>
+        <div><label>经度（可选）</label><input id="lon" type="number" step="0.000001"/></div>
+        <div><label>定位精度 m（可选）</label><input id="gps_accuracy" type="number" step="1"/></div>
+      </div>
+      <div class="btns"><button class="secondary" onclick="getLocation()">获取当前定位（仅浏览器本地）</button><button class="ghost" onclick="autoSession()">自动生成轮次 ID</button></div>
+
+      <h3>价格拆分</h3>
+      <div class="row four">
+        <div><label>商品标价</label><input id="listed_price" type="number" step="0.01" value="0"/></div>
+        <div><label>商家优惠</label><input id="merchant_discount" type="number" step="0.01" value="0"/></div>
+        <div><label>平台优惠</label><input id="platform_discount" type="number" step="0.01" value="0"/></div>
+        <div><label>会员优惠</label><input id="membership_discount" type="number" step="0.01" value="0"/></div>
+      </div>
+      <div class="row four">
+        <div><label>优惠券</label><input id="coupon" type="number" step="0.01" value="0"/></div>
+        <div><label>包装费</label><input id="packaging_fee" type="number" step="0.01" value="0"/></div>
+        <div><label>配送费</label><input id="delivery_fee" type="number" step="0.01" value="0"/></div>
+        <div><label>服务费/其他</label><input id="service_fee" type="number" step="0.01" value="0"/></div>
+      </div>
+      <div class="row three">
+        <div><label>支付优惠</label><input id="payment_discount" type="number" step="0.01" value="0"/></div>
+        <div><label>页面最终应付（以页面为准）</label><input id="final_payable" type="number" step="0.01" value="0"/></div>
+        <div><label>系统推算价（仅核对）</label><input id="calc_price" disabled/></div>
+      </div>
+
+      <h3>其他控制变量</h3>
+      <div class="row four">
+        <div><label>预计送达分钟</label><input id="estimated_delivery_time" type="number" min="0"/></div>
+        <div><label>天气</label><input id="weather" placeholder="晴/雨/高温"/></div>
+        <div><label>App 版本</label><input id="app_version" placeholder="例如 12.34.1"/></div>
+        <div><label>支付方式</label><input id="payment_method" placeholder="微信/支付宝/平台支付"/></div>
+      </div>
+      <div class="row">
+        <div><label>备注（出现弹窗、库存变化、优惠规则文字等）</label><textarea id="notes"></textarea></div>
+      </div>
+
+      <h3>证据固化</h3>
+      <div class="row two">
+        <div><label>截图文件（不上传服务器，只计算本地 SHA‑256）</label><input id="screenshot_file" type="file" accept="image/*"/></div>
+        <div><label>录像文件（可选，仅计算 SHA‑256）</label><input id="video_file" type="file" accept="video/*"/></div>
+      </div>
+      <div class="row two">
+        <div><label>截图 SHA‑256</label><input id="screenshot_hash" readonly/></div>
+        <div><label>录像 SHA‑256</label><input id="video_hash" readonly/></div>
+      </div>
+      <div class="small">注意：浏览器 localStorage 只保存“文件名 + 哈希”，不会保存截图/录像本体。原始证据文件请单独保存在固定文件夹。</div>
+
+      <hr/>
+      <div class="btns">
+        <button class="primary" onclick="saveObservation()">保存本次观测</button>
+        <button class="secondary" onclick="clearForm(false)">清空价格字段</button>
+        <button class="ghost" onclick="clearForm(true)">清空全部</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>② 实验控制检查</h2>
+        <div id="qualityBox"></div>
+        <div class="note warn" style="margin-top:12px">若价差仅由公开会员券、配送距离、支付优惠、首单资格等解释，不应直接归为“杀熟”。这里先把它标记为“可解释差价”或“待解释差价”。</div>
+      </div>
+
+      <div class="panel">
+        <h2>③ 30 天趋势</h2>
+        <canvas id="trend" width="900" height="320"></canvas>
+        <div class="small" style="margin-top:7px">折线显示各账号每日平均最终应付价；不同店铺/商品混合时仅作探索，正式分析请按同一店铺/商品分层。</div>
+      </div>
+
+      <div class="panel">
+        <h2>④ 轮次价差 Top 10</h2>
+        <div id="topGap" class="small">暂无数据。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>⑤ 数据管理</h2>
+    <div class="btns" style="margin-bottom:12px">
+      <button class="primary" onclick="exportCSV()">导出 CSV</button>
+      <button class="secondary" onclick="exportJSON()">导出 JSON 备份</button>
+      <button class="secondary" onclick="exportManifest()">导出证据清单</button>
+      <label style="display:inline-flex;align-items:center;margin:0"><input id="import_json" type="file" accept=".json" style="display:none" onchange="importJSON(event)"><span class="ghost" style="padding:10px 14px;border-radius:10px;font-weight:650;cursor:pointer">导入 JSON</span></label>
+      <button class="danger" onclick="wipeAll()">清空全部本地数据</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>时间</th><th>轮次</th><th>账号</th><th>设备</th><th>店铺</th><th>商品</th><th>标价</th><th>配送</th><th>总优惠</th><th>最终应付</th><th>截图哈希</th><th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>⑥ 推荐的 30 天实验协议</h2>
+    <div class="grid three">
+      <div>
+        <h3>Day 1–7｜Baseline</h3>
+        <div class="metric">四账号尽量保持相同活跃度。</div>
+        <div class="metric">每天 12:00 / 18:00，各测 3 家固定店。</div>
+        <div class="metric">记录账号本身的会员权益差异。</div>
+      </div>
+      <div>
+        <h3>Day 8–21｜Treatment</h3>
+        <div class="metric">A、C 作为高频账号进行真实下单。</div>
+        <div class="metric">B、D 保持低频或不下单。</div>
+        <div class="metric">其余测试条件尽量不变。</div>
+      </div>
+      <div>
+        <h3>Day 22–30｜Post</h3>
+        <div class="metric">持续相同测量，观察差异是否稳定。</div>
+        <div class="metric">每隔 2–3 天交换设备登录。</div>
+        <div class="metric">重点检查“价差跟账号走还是跟设备走”。</div>
+      </div>
+    </div>
+    <div class="note good" style="margin-top:12px">
+      核心原则：一次异常只是线索；多轮复现 + 设备交叉后仍跟随账号 + 无公开规则可解释，才是更强的“个性化差别定价”证据。
+    </div>
+  </section>
+
+  <footer>外卖算法审计 V1.0 · 所有数据默认仅保存在当前浏览器 localStorage</footer>
+</main>
+
+<script>
+const KEY='delivery_audit_v1_records';
+let records = JSON.parse(localStorage.getItem(KEY)||'[]');
+
+const profileMap={
+  A:{membership:'会员',frequency_group:'高频'},
+  B:{membership:'会员',frequency_group:'低频'},
+  C:{membership:'非会员',frequency_group:'高频'},
+  D:{membership:'非会员',frequency_group:'低频'}
+};
+
+function q(id){return document.getElementById(id)}
+function money(n){return '¥'+(Number(n)||0).toFixed(2)}
+function nowLocal(){
+  const d=new Date(); const z=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+q('timestamp').value=nowLocal();
+
+q('account_id').addEventListener('change',e=>{
+  const p=profileMap[e.target.value]; q('membership').value=p.membership; q('frequency_group').value=p.frequency_group;
+});
+q('account_id').dispatchEvent(new Event('change'));
+
+['listed_price','merchant_discount','platform_discount','membership_discount','coupon','packaging_fee','delivery_fee','service_fee','payment_discount'].forEach(id=>{
+ q(id).addEventListener('input',calcSuggested)
+});
+function num(id){return Number(q(id).value||0)}
+function calcSuggested(){
+  const v=num('listed_price')-num('merchant_discount')-num('platform_discount')-num('membership_discount')-num('coupon')
+  +num('packaging_fee')+num('delivery_fee')+num('service_fee')-num('payment_discount');
+  q('calc_price').value=(Math.max(0,v)).toFixed(2);
+}
+calcSuggested();
+
+async function sha256File(file){
+  if(!file) return '';
+  const buf=await file.arrayBuffer();
+  const digest=await crypto.subtle.digest('SHA-256',buf);
+  return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+q('screenshot_file').addEventListener('change',async e=>{q('screenshot_hash').value=await sha256File(e.target.files[0])});
+q('video_file').addEventListener('change',async e=>{q('video_hash').value=await sha256File(e.target.files[0])});
+
+function getLocation(){
+  if(!navigator.geolocation){alert('浏览器不支持定位');return}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    q('lat').value=pos.coords.latitude.toFixed(6);
+    q('lon').value=pos.coords.longitude.toFixed(6);
+    q('gps_accuracy').value=Math.round(pos.coords.accuracy);
+  },err=>alert('定位失败：'+err.message),{enableHighAccuracy:true,timeout:10000});
+}
+function safeSlug(s){return (s||'store').replace(/[^\w\u4e00-\u9fa5]+/g,'').slice(0,12)||'store'}
+function autoSession(){
+  const d=new Date(q('timestamp').value||new Date()); const z=n=>String(n).padStart(2,'0');
+  q('session_id').value=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}_${safeSlug(q('store_id').value)}`;
+}
+
+function saveObservation(){
+  const req=['session_id','timestamp','account_id','device_id','store_id','product_id','final_payable'];
+  for(const id of req){if(q(id).value===''){alert('请补全必填字段：'+id);return}}
+  const ss=q('screenshot_file').files[0], vv=q('video_file').files[0];
+  const r={
+    id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),
+    session_id:q('session_id').value.trim(), timestamp:q('timestamp').value, platform:q('platform').value,
+    account_id:q('account_id').value, device_id:q('device_id').value, membership:q('membership').value,
+    frequency_group:q('frequency_group').value, historical_order_count:q('historical_order_count').value,
+    store_id:q('store_id').value.trim(), product_id:q('product_id').value.trim(), location_label:q('location_label').value.trim(),
+    lat:q('lat').value, lon:q('lon').value, gps_accuracy:q('gps_accuracy').value, distance:q('distance').value,
+    listed_price:num('listed_price'), merchant_discount:num('merchant_discount'), platform_discount:num('platform_discount'),
+    membership_discount:num('membership_discount'), coupon:num('coupon'), packaging_fee:num('packaging_fee'),
+    delivery_fee:num('delivery_fee'), service_fee:num('service_fee'), payment_discount:num('payment_discount'),
+    final_payable:num('final_payable'), estimated_delivery_time:q('estimated_delivery_time').value, weather:q('weather').value.trim(),
+    app_version:q('app_version').value.trim(), payment_method:q('payment_method').value.trim(), notes:q('notes').value.trim(),
+    screenshot_name:ss?ss.name:'', screenshot_hash:q('screenshot_hash').value,
+    video_name:vv?vv.name:'', video_hash:q('video_hash').value,
+    created_at:new Date().toISOString()
+  };
+  r.total_discount=r.merchant_discount+r.platform_discount+r.membership_discount+r.coupon+r.payment_discount;
+  records.push(r); persist(); clearForm(false); render();
+}
+function persist(){localStorage.setItem(KEY,JSON.stringify(records))}
+function clearForm(all){
+  ['listed_price','merchant_discount','platform_discount','membership_discount','coupon','packaging_fee','delivery_fee','service_fee','payment_discount','final_payable'].forEach(id=>q(id).value='0');
+  ['screenshot_file','video_file'].forEach(id=>q(id).value='');
+  ['screenshot_hash','video_hash'].forEach(id=>q(id).value='');
+  if(all){
+    document.querySelectorAll('input:not([type=file])').forEach(el=>{if(!['timestamp','calc_price'].includes(el.id))el.value=''});
+    q('timestamp').value=nowLocal(); q('account_id').value='A'; q('account_id').dispatchEvent(new Event('change'));
+  }
+  calcSuggested();
+}
+function removeRecord(id){records=records.filter(r=>r.id!==id);persist();render()}
+function wipeAll(){if(confirm('确认删除当前浏览器内的全部实验数据？建议先导出 JSON 备份。')){records=[];persist();render()}}
+
+function sessionGroups(){
+  const m={}; records.forEach(r=>(m[r.session_id]??=[]).push(r)); return m;
+}
+function render(){
+  q('mCount').textContent=records.length;
+  const groups=sessionGroups(), sessions=Object.keys(groups);
+  q('mSessions').textContent=sessions.length;
+  const gaps=sessions.map(s=>{
+    const a=groups[s].map(r=>Number(r.final_payable)).filter(Number.isFinite);
+    return a.length>=2?Math.max(...a)-Math.min(...a):null;
+  }).filter(x=>x!==null);
+  q('mGap').textContent=money(gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:0);
+  const ev=records.filter(r=>r.screenshot_hash||r.video_hash).length;
+  q('mEvidence').textContent=(records.length?Math.round(ev/records.length*100):0)+'%';
+
+  q('tbody').innerHTML=records.slice().reverse().map(r=>`<tr>
+    <td>${esc(r.timestamp)}</td><td>${esc(r.session_id)}</td><td>${esc(r.account_id)}</td><td>${esc(r.device_id)}</td>
+    <td>${esc(r.store_id)}</td><td>${esc(r.product_id)}</td><td>${money(r.listed_price)}</td><td>${money(r.delivery_fee)}</td>
+    <td>${money(r.total_discount)}</td><td><b>${money(r.final_payable)}</b></td>
+    <td title="${esc(r.screenshot_hash||'')}">${r.screenshot_hash?esc(r.screenshot_hash.slice(0,10))+'…':'—'}</td>
+    <td><button class="danger" style="padding:5px 8px" onclick="removeRecord('${r.id}')">删</button></td>
+  </tr>`).join('');
+
+  renderQuality(groups); renderTop(groups); drawTrend();
+}
+
+function renderQuality(groups){
+  const sessions=Object.values(groups);
+  const complete=sessions.filter(g=>new Set(g.map(r=>r.account_id)).size>=4).length;
+  const deviceMap={}; records.forEach(r=>{(deviceMap[r.account_id]??=new Set()).add(r.device_id)});
+  const cross=Object.entries(deviceMap).filter(([a,s])=>s.size>=2).map(([a])=>a);
+  const sameStoreProduct=sessions.filter(g=>new Set(g.map(r=>r.store_id+'||'+r.product_id)).size===1).length;
+  const evidence=records.length?Math.round(records.filter(r=>r.screenshot_hash||r.video_hash).length/records.length*100):0;
+
+  const checks=[
+    ['四账号完整轮次', `${complete}/${sessions.length||0}`, sessions.length&&complete/sessions.length>=.8],
+    ['同店同品轮次', `${sameStoreProduct}/${sessions.length||0}`, sessions.length&&sameStoreProduct/sessions.length>=.9],
+    ['已完成设备交叉账号', cross.length?cross.join(', '):'暂无', cross.length>=2],
+    ['证据哈希完整率', `${evidence}%`, evidence>=90]
+  ];
+  q('qualityBox').innerHTML=checks.map(([k,v,ok])=>`<div class="metric"><span class="badge">${ok?'通过':'待补'}</span><b>${k}</b>：${v}</div>`).join('');
+}
+function renderTop(groups){
+  const rows=Object.entries(groups).map(([sid,g])=>{
+    const vals=g.map(r=>Number(r.final_payable)); if(vals.length<2)return null;
+    const max=Math.max(...vals),min=Math.min(...vals);
+    const high=g.find(r=>Number(r.final_payable)===max), low=g.find(r=>Number(r.final_payable)===min);
+    return {sid,gap:max-min, high:high?.account_id,low:low?.account_id,n:g.length};
+  }).filter(Boolean).sort((a,b)=>b.gap-a.gap).slice(0,10);
+  q('topGap').innerHTML=rows.length?rows.map((r,i)=>`<div class="metric"><b>#${i+1} ${esc(r.sid)}</b>　价差 ${money(r.gap)}　${esc(r.low)} → ${esc(r.high)}　(n=${r.n})</div>`).join(''):'暂无数据。';
+}
+function drawTrend(){
+  const c=q('trend'), ctx=c.getContext('2d'), W=c.width,H=c.height,p=42; ctx.clearRect(0,0,W,H);
+  const by={A:{},B:{},C:{},D:{}};
+  records.forEach(r=>{
+    const d=(r.timestamp||'').slice(0,10); if(!d)return;
+    (by[r.account_id][d]??=[]).push(Number(r.final_payable));
+  });
+  const dates=[...new Set(records.map(r=>(r.timestamp||'').slice(0,10)).filter(Boolean))].sort();
+  ctx.font='12px sans-serif'; ctx.fillStyle='#687386';
+  if(!dates.length){ctx.fillText('暂无数据',p,60);return}
+  const series={}; let all=[];
+  for(const a of ['A','B','C','D']){
+    series[a]=dates.map(d=>by[a][d]?.length?by[a][d].reduce((x,y)=>x+y,0)/by[a][d].length:null);
+    all=all.concat(series[a].filter(v=>v!==null));
+  }
+  let min=Math.min(...all), max=Math.max(...all); if(max===min){max+=1;min=Math.max(0,min-1)}
+  const x=i=>p+(W-p*1.4)*(dates.length===1?.5:i/(dates.length-1));
+  const y=v=>H-p-(v-min)/(max-min)*(H-p*1.7);
+  ctx.strokeStyle='#dfe5ef'; ctx.lineWidth=1;
+  for(let i=0;i<5;i++){const yy=p+(H-p*1.7)*i/4;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(W-p*.4,yy);ctx.stroke();
+    const val=max-(max-min)*i/4;ctx.fillStyle='#687386';ctx.fillText('¥'+val.toFixed(1),4,yy+4)}
+  const cols={A:'#315efb',B:'#138a5b',C:'#c77b09',D:'#c63d3d'};
+  for(const a of ['A','B','C','D']){
+    ctx.strokeStyle=cols[a];ctx.lineWidth=2;ctx.beginPath();let started=false;
+    series[a].forEach((v,i)=>{if(v===null)return; if(!started){ctx.moveTo(x(i),y(v));started=true}else ctx.lineTo(x(i),y(v))});ctx.stroke();
+    ctx.fillStyle=cols[a];ctx.fillText(a,W-80,20+['A','B','C','D'].indexOf(a)*15);
+  }
+  const step=Math.max(1,Math.ceil(dates.length/7));
+  dates.forEach((d,i)=>{if(i%step===0||i===dates.length-1){ctx.fillStyle='#687386';ctx.fillText(d.slice(5),x(i)-16,H-12)}});
+}
+
+function download(name,content,type='text/plain;charset=utf-8'){
+  const blob=new Blob([content],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+function csvEscape(v){const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function exportCSV(){
+  if(!records.length){alert('暂无数据');return}
+  const cols=Object.keys(records[0]);
+  const body=[cols.join(','),...records.map(r=>cols.map(c=>csvEscape(r[c])).join(','))].join('\n');
+  download('delivery_audit_records.csv','\ufeff'+body,'text/csv;charset=utf-8');
+}
+function exportJSON(){download('delivery_audit_backup.json',JSON.stringify(records,null,2),'application/json')}
+function exportManifest(){
+  const arr=records.map(r=>({timestamp:r.timestamp,session_id:r.session_id,account_id:r.account_id,store_id:r.store_id,product_id:r.product_id,screenshot_name:r.screenshot_name,screenshot_sha256:r.screenshot_hash,video_name:r.video_name,video_sha256:r.video_hash}));
+  download('evidence_manifest.json',JSON.stringify(arr,null,2),'application/json');
+}
+function importJSON(e){
+  const f=e.target.files[0]; if(!f)return; const rd=new FileReader();
+  rd.onload=()=>{try{const x=JSON.parse(rd.result); if(!Array.isArray(x))throw 0; records=x;persist();render();alert('导入成功：'+x.length+' 条')}catch(_){alert('JSON 格式无效')}};
+  rd.readAsText(f); e.target.value='';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+render();
+</script>
+</body>
+</html>

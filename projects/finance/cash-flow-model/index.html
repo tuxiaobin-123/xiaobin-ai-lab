@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>现金流预测模型</title>
+<style>
+:root{--bg:#0f172a;--panel:#111827;--line:#334155;--text:#e5e7eb;--muted:#94a3b8;--blue:#60a5fa;--green:#22c55e;--yellow:#f59e0b;--red:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:#0b1220;color:var(--text)}
+.wrap{max-width:1500px;margin:auto;padding:24px}.sub{color:var(--muted);margin-bottom:18px}.grid{display:grid;grid-template-columns:310px 1fr;gap:18px}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.k{font-size:12px;color:var(--muted)}.v{font-size:24px;font-weight:700;margin-top:6px}label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+input,select,button{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--text)}
+button{cursor:pointer;background:#2563eb;font-weight:700}.secondary{background:#172033}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:1200px}
+th,td{padding:8px;border-bottom:1px solid #233044;border-right:1px solid #233044;text-align:right;font-size:12px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#111827;z-index:2}thead th{background:#172033;position:sticky;top:0;z-index:1}
+td input{min-width:84px;padding:7px;color:#93c5fd;background:#172033}.section td{background:#152238;color:#bfdbfe;font-weight:700}
+.good{color:var(--green)}.warn{color:var(--yellow)}.bad{color:var(--red)}canvas{width:100%;height:330px;background:#0b1220;border:1px solid var(--line);border-radius:12px;margin-top:14px}
+.note{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:900px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>现金流预测模型</h1>
+<div class="sub">12个月滚动预测 · 情景分析 · 资金缺口预警 · 本地直接运行</div>
+
+<div class="grid">
+<aside class="panel">
+<h3>参数设置</h3>
+<label>开始月份</label><input type="month" id="startMonth" value="2026-08">
+<label>情景</label>
+<select id="scenario"><option value="base">基准</option><option value="bull">乐观</option><option value="bear">悲观</option></select>
+<label>期初现金（万元）</label><input type="number" id="initialCash" value="120">
+<label>最低安全现金（万元）</label><input type="number" id="minCash" value="50">
+<label>乐观：收入增幅（%）</label><input type="number" id="bullRevenue" value="10">
+<label>悲观：收入降幅（%）</label><input type="number" id="bearRevenue" value="15">
+<label>乐观：当月回款率提升（百分点）</label><input type="number" id="bullCollect" value="10">
+<label>悲观：当月回款率下降（百分点）</label><input type="number" id="bearCollect" value="15">
+<div class="actions"><button class="secondary" onclick="resetData()">恢复示例</button><button onclick="exportCSV()">导出CSV</button></div>
+<div class="note">所有数据仅在浏览器本地计算。</div>
+</aside>
+
+<main>
+<div class="cards">
+<div class="card"><div class="k">最低期末现金</div><div class="v" id="kpiMin">-</div></div>
+<div class="card"><div class="k">最大资金缺口</div><div class="v" id="kpiGap">-</div></div>
+<div class="card"><div class="k">首次预警月份</div><div class="v" id="kpiFirst">-</div></div>
+<div class="card"><div class="k">当前状态</div><div class="v" id="kpiStatus">-</div></div>
+</div>
+
+<div class="panel"><h3>月度经营输入</h3><div class="tablewrap"><table id="inputTable"></table></div></div>
+<div class="panel" style="margin-top:18px"><h3>现金流预测结果</h3><div class="tablewrap"><table id="resultTable"></table></div><canvas id="chart"></canvas></div>
+</main>
+</div>
+</div>
+
+<script>
+const defaults={
+revenue:[100,108,115,123,130,138,145,152,160,168,176,185],
+collect0:Array(12).fill(60),collect1:Array(12).fill(30),collect2:Array(12).fill(10),openingAR:[20,0,0,0,0,0,0,0,0,0,0,0],
+cogs:Array(12).fill(45),pay0:Array(12).fill(50),pay1:Array(12).fill(50),openingAP:[15,0,0,0,0,0,0,0,0,0,0,0],
+payroll:[20,20,21,21,22,22,23,23,24,24,25,25],rent:Array(12).fill(5),marketing:Array(12).fill(8),other:Array(12).fill(6),
+tax:[2,2,2.2,2.2,2.5,2.5,2.8,2.8,3,3,3.2,3.2],capex:[30,0,0,10,0,0,15,0,0,10,0,0],
+loan:[20,0,0,0,0,0,0,0,0,0,0,0],equity:Array(12).fill(0),repay:[0,0,0,0,0,0,5,5,5,5,5,5],interest:Array(12).fill(1),dividend:Array(12).fill(0)
+};
+let data=JSON.parse(JSON.stringify(defaults));
+
+const rows=[
+["收入与回款","section"],["预计销售收入","revenue","num"],["当月回款率","collect0","pct"],["次月回款率","collect1","pct"],["第2个月回款率","collect2","pct"],["期初应收回款","openingAR","num"],
+["采购与付款","section"],["销售成本率","cogs","pct"],["当月供应商付款率","pay0","pct"],["次月供应商付款率","pay1","pct"],["期初应付支付","openingAP","num"],
+["经营费用","section"],["工资及社保","payroll","num"],["房租物业","rent","num"],["营销费率","marketing","pct"],["其他经营支出","other","num"],["税费支出","tax","num"],
+["投资与融资","section"],["资本开支","capex","num"],["新增借款","loan","num"],["股权融资","equity","num"],["偿还本金","repay","num"],["利息支出","interest","num"],["分红/其他融资支出","dividend","num"]
+];
+
+function months(){
+ const [y,m]=document.getElementById('startMonth').value.split('-').map(Number);
+ return Array.from({length:12},(_,i)=>{const d=new Date(y,m-1+i,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')});
+}
+function scenario(){
+ const s=document.getElementById('scenario').value,bR=+document.getElementById('bullRevenue').value/100,rR=+document.getElementById('bearRevenue').value/100,bC=+document.getElementById('bullCollect').value/100,rC=+document.getElementById('bearCollect').value/100;
+ if(s==='bull')return{rev:1+bR,collect:bC,cost:.95,expense:.98,capex:1.1};
+ if(s==='bear')return{rev:1-rR,collect:-rC,cost:1.08,expense:1.05,capex:.8};
+ return{rev:1,collect:0,cost:1,expense:1,capex:1};
+}
+function buildInputs(){
+ const ms=months();let h='<thead><tr><th>项目</th>'+ms.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>';
+ rows.forEach(r=>{if(r[1]==='section'){h+='<tr class="section"><td colspan="13">'+r[0]+'</td></tr>';return}
+ h+='<tr><td>'+r[0]+'</td>'+data[r[1]].map((v,i)=>'<td><input type="number" step="0.1" value="'+v+'" onchange="edit(\''+r[1]+'\','+i+',this.value)">'+(r[2]==='pct'?' %':'')+'</td>').join('')+'</tr>';});
+ document.getElementById('inputTable').innerHTML=h+'</tbody>';
+}
+function edit(k,i,v){data[k][i]=Number(v||0);calculate()}
+function calcRows(){
+ const a=scenario(),ms=months(),minCash=+document.getElementById('minCash').value||0;let begin=+document.getElementById('initialCash').value||0,out=[];
+ for(let i=0;i<12;i++){
+   const rev=data.revenue[i]*a.rev,c0=Math.max(0,Math.min(1,data.collect0[i]/100+a.collect));
+   const in0=rev*c0,in1=i?data.revenue[i-1]*a.rev*Math.max(0,Math.min(1,data.collect1[i-1]/100-a.collect)):0,in2=i>1?data.revenue[i-2]*a.rev*data.collect2[i-2]/100:0;
+   const inflows=in0+in1+in2+data.openingAR[i]+data.loan[i]+data.equity[i];
+   const p0=rev*data.cogs[i]/100*a.cost*data.pay0[i]/100;
+   const p1=i?data.revenue[i-1]*a.rev*data.cogs[i-1]/100*a.cost*data.pay1[i-1]/100:0;
+   const marketing=rev*data.marketing[i]/100*a.expense;
+   const expenses=p0+p1+data.openingAP[i]+data.payroll[i]*a.expense+data.rent[i]*a.expense+marketing+data.other[i]*a.expense+data.tax[i]+data.capex[i]*a.capex+data.repay[i]+data.interest[i]+data.dividend[i];
+   const net=inflows-expenses,end=begin+net,gap=end-minCash,status=end<0?'断流':end<minCash?'预警':'安全';
+   out.push({month:ms[i],begin,inflows,expenses,net,end,gap,status});begin=end;
+ }
+ return{out,minCash};
+}
+function calculate(){
+ const {out,minCash}=calcRows();
+ const items=[["期初现金","begin"],["现金流入合计","inflows"],["现金流出合计","expenses"],["净现金流","net"],["期末现金","end"],["最低安全现金","min"],["现金余量/缺口","gap"],["状态","status"]];
+ let h='<thead><tr><th>项目</th>'+out.map(x=>'<th>'+x.month+'</th>').join('')+'</tr></thead><tbody>';
+ items.forEach(([n,k])=>{h+='<tr><td>'+n+'</td>';out.forEach(x=>{if(k==='status'){const c=x.status==='安全'?'good':x.status==='预警'?'warn':'bad';h+='<td class="'+c+'"><b>'+x.status+'</b></td>'}else{const v=k==='min'?minCash:x[k];h+='<td class="'+(v<0?'bad':'')+'">'+v.toFixed(1)+'</td>'}});h+='</tr>'});
+ document.getElementById('resultTable').innerHTML=h+'</tbody>';
+ const minEnd=Math.min(...out.map(x=>x.end)),maxGap=Math.min(0,...out.map(x=>x.gap)),first=out.find(x=>x.status!=='安全'),worst=out.some(x=>x.status==='断流')?'断流':out.some(x=>x.status==='预警')?'预警':'安全';
+ document.getElementById('kpiMin').textContent=minEnd.toFixed(1)+' 万';document.getElementById('kpiGap').textContent=Math.abs(maxGap).toFixed(1)+' 万';document.getElementById('kpiFirst').textContent=first?first.month:'无';
+ const ks=document.getElementById('kpiStatus');ks.textContent=worst;ks.className='v '+(worst==='安全'?'good':worst==='预警'?'warn':'bad');
+ draw(out,minCash);
+}
+function draw(out,minCash){
+ const c=document.getElementById('chart'),r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.width=r.width*dpr;c.height=330*dpr;const ctx=c.getContext('2d');ctx.scale(dpr,dpr);
+ const W=r.width,H=330,L=54,R=18,T=24,B=44,vals=[...out.map(x=>x.end),...out.map(x=>x.net),minCash,0],mx=Math.max(...vals)*1.15,mn=Math.min(...vals)*1.15||-1;
+ const X=i=>L+i*(W-L-R)/11,Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);ctx.clearRect(0,0,W,H);ctx.strokeStyle='#334155';
+ for(let i=0;i<5;i++){const yy=T+i*(H-T-B)/4;ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(W-R,yy);ctx.stroke();ctx.fillStyle='#94a3b8';ctx.font='11px sans-serif';ctx.fillText((mx-i*(mx-mn)/4).toFixed(0),8,yy+4)}
+ function line(arr,col){ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.beginPath();arr.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));ctx.stroke()}
+ line(out.map(x=>x.end),'#60a5fa');line(Array(12).fill(minCash),'#f59e0b');line(out.map(x=>x.net),'#ef4444');
+ out.forEach((m,i)=>{ctx.save();ctx.translate(X(i),H-18);ctx.rotate(-.55);ctx.fillStyle='#94a3b8';ctx.font='10px sans-serif';ctx.fillText(m.month,0,0);ctx.restore()});
+}
+function resetData(){data=JSON.parse(JSON.stringify(defaults));buildInputs();calculate()}
+function exportCSV(){
+ const {out,minCash}=calcRows(),lines=[["月份","期初现金","现金流入","现金流出","净现金流","期末现金","安全现金","余量/缺口","状态"],...out.map(x=>[x.month,x.begin,x.inflows,x.expenses,x.net,x.end,minCash,x.gap,x.status])];
+ const blob=new Blob(['\ufeff'+lines.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='现金流预测结果.csv';a.click();URL.revokeObjectURL(url);
+}
+['startMonth','scenario','initialCash','minCash','bullRevenue','bearRevenue','bullCollect','bearCollect'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{buildInputs();calculate()}));
+window.addEventListener('resize',calculate);buildInputs();calculate();
+</script>
+</body>
+</html>

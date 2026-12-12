@@ -73,3 +73,30 @@ P0: DamBreak Lab、HydroFloat；P1: 大坝变形预测、FloodTwin、水力学 R
 
 ## 已归档作品（2026-12-13）
 [六个可运行 HTML 原型与测试状态](../projects/README.md)，包括场的直觉 V3（17 个互动场景）。尚未部署在线演示。未归档的源码、ZIP、研究数据与版权资产继续留待核验。
+
+## 早期历史项目补充索引
+2026-12-13 深入检索历史记录后补录。以下不是已完成项目清单。
+
+| 项目或系列 | 归档状态 |
+|---|---|
+| PoyangLake-Lab | 历史记录提及 ZIP；本轮尚未找回源码 |
+| 鄱阳湖多模态 Agentic RAG | 已定位技术报告；原始代码未迁移 |
+| HydroCrypt / HydroCrypt Cloud Lab、智水工坊 | 已定位 HydroCrypt 技术报告，代码待核验 |
+| ResearchPilot AI、文澜知识库、Toolsmith、自主研究 Agent、多 Agent 工程工作流 | 历史描述已定位；源码待找回 |
+| PersonaForge、LunaLab、MiMo AI Content Factory、AI 数学艺术、AI OS | 历史描述已定位；源码及发布权待核验 |
+| 反诈 GPT、AI 安全审计、Agent 安全实验 | 研究/设计方向，完成度待核验 |
+| 水利知识库智能体安全评测 V1.0 | 已找回 ZIP，含 Python、测试、模拟数据及 Docker 配置；尚未迁移 |
+| Ritter 神经通量 v0.2 | 已找回 ZIP，含 Python、CSV、README；尚未迁移 |
+| Ritter 干床溃坝基准、v0.1 | 已定位文件，尚未迁移 |
+| 李家峡 HST V1/V2/V3、MIMO 样本索引 | 已定位多个实验 ZIP；数据发布权待核实 |
+| 美赛 O 奖与水资源调度复现、数模国赛 C 题、MathorCup | 已定位实验包；需核实数据、团队成果及比赛发布规则 |
+| 线性回归 Python/MATLAB 验证 | 已定位 ZIP；尚未迁移 |
+| 图论算法验证 | [两份源码已迁移](../projects/academic/graph-theory/)，实际执行通过 |
+| 逻辑谬误训练器 | [源码已迁移](../projects/academic/fallacy-dojo/index.html) |
+| 外卖算法审计 | [源码已迁移](../projects/data/delivery-algorithm-audit/index.html)，不含用户记录 |
+| A股 AI 周报、投资研究、量化策略 | 历史描述已定位；不公开个人持仓或账户数据 |
+| OpenFOAM、PINN、FNO、CAD/CAE | 学习与复现方向；不可将第三方项目认作原创 |
+
+完整历史对话不可一次性穷举；档案以可检索记录和实际找到的源文件为依据。当前 GitHub 接口可写文本源码，但不支持直接从容器上传 ZIP 文件或批量创建新仓库。私人文件、社交媒体导出、第三方全文、原始工程监测数据及授权不明的团队资料不公开。
+
+[当前已归档项目清单](../projects/README.md)

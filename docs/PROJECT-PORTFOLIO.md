@@ -100,3 +100,6 @@ P0: DamBreak Lab、HydroFloat；P1: 大坝变形预测、FloodTwin、水力学 R
 完整历史对话不可一次性穷举；档案以可检索记录和实际找到的源文件为依据。当前 GitHub 接口可写文本源码，但不支持直接从容器上传 ZIP 文件或批量创建新仓库。私人文件、社交媒体导出、第三方全文、原始工程监测数据及授权不明的团队资料不公开。
 
 [当前已归档项目清单](../projects/README.md)
+
+## 全量恢复阶段
+已进一步遍历可访问 Library 中 ZIP/Python/JavaScript/Notebook/HTML 分类，共返回 352 个文件条目（包括重复、非项目及私人资料，非 352 个独立项目）。最早记录 2026-04-30。新增归档 ContractGuard V1、Kinetic Gas Lab、Frontier LLM Benchmark Lab、现金流预测模型、AI 成长导航员；15 个历史仿真版本亦已归档。累计 14 个项目、30 份源码文件。ZIP 原始归档另见 [恢复索引](RECOVERY-MANIFEST.md)；文件已找回不等于已推送 GitHub。

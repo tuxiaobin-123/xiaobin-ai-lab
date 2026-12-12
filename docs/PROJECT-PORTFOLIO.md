@@ -1,13 +1,13 @@
 # Project Portfolio | 项目总目录
 
-> 2026-12-13 初版。依据可访问的历史项目描述整理；仅为索引，不代表代码已上传或实验已验证。状态需逐项核实。仅收录适合公开的技术主题，不收录聊天原文、个人数据、密钥、未授权教材或数据。
+> 2026-12-13 初版。依据可访问的历史项目描述整理；初始索引；本轮已归档六项 HTML 原型，见下方更新。状态需逐项核实。仅收录适合公开的技术主题，不收录聊天原文、个人数据、密钥、未授权教材或数据。
 
 ## 1. Smart Water & Digital Twin
 | 项目 | 状态（依据描述） |
 |---|---|
 | 鄱阳湖水位智能平台 | 项目规划，成果待核验 |
 | FloodTwin | 研究方向，成果待核验 |
-| 水工程安全监控平台 | 原型规划 |
+| 水工程安全监控平台 | [HTML 原型已归档](../projects/smart-water/water-safety-demo/index.html)，模拟数据 |
 | 大坝变形预测基准 | 实验计划，指标待核验 |
 | HST 多输出预测 | 实验计划 |
 | HGNN 水工安全监测 | 文献研究方向 |
@@ -15,10 +15,10 @@
 ## 2. Engineering Simulation
 | 项目 | 状态 |
 |---|---|
-| [DamBreak Lab](https://github.com/tuxiaobin-123/dam-break-lab) | 有独立仓库；源码待核验 |
-| HydroFloat 浮体稳定性 | 曾讨论 HTML 原型；待归档 |
-| 水跃模拟 | 真实 CFD 与实测校准待验证 |
-| 汽车空气动力学模拟器 | 原型方向 |
+| [DamBreak Lab](https://github.com/tuxiaobin-123/dam-break-lab) | HTML 已归档；语法和初始页面测试通过 |
+| HydroFloat 浮体稳定性 | [HTML V2.0.1 已归档](../projects/simulation/hydro-float/index.html) |
+| 水跃模拟 | [HTML V2 已归档](../projects/simulation/hydraulic-jump/index.html)；真实 CFD 与实测校准待验证 |
+| 汽车空气动力学模拟器 | [HTML 已归档](../projects/simulation/aerodynamics/index.html) |
 | 浅水方程数值可靠性基准 | 研究计划 |
 | SimuLab | 交互仿真项目体系 |
 
@@ -70,3 +70,6 @@
 
 ## 优先级建议
 P0: DamBreak Lab、HydroFloat；P1: 大坝变形预测、FloodTwin、水力学 RAG；P2: 其余项目按源码可获取性推进。
+
+## 已归档作品（2026-12-13）
+[六个可运行 HTML 原型与测试状态](../projects/README.md)，包括场的直觉 V3（17 个互动场景）。尚未部署在线演示。未归档的源码、ZIP、研究数据与版权资产继续留待核验。

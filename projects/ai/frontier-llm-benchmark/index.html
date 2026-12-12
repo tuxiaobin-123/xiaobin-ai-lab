@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="en" data-visualize-standalone>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Frontier Llm Benchmark Lab Fragment</title>
+<style>:root {
+  color-scheme: light dark;
+  background-color: transparent !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --main-surface-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: light-dark(rgb(26 28 31), rgb(255 255 255));
+  --card: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --card-foreground: var(--foreground);
+  --popover: light-dark(rgb(255 255 255), rgb(45 45 45));
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(rgb(51 156 255), rgb(131 195 255));
+  --primary-foreground: light-dark(rgb(255 255 255), rgb(13 13 13));
+  --secondary: light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%));
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: light-dark(
+    rgb(26 28 31 / 49.4%),
+    rgb(255 255 255 / 49.8%)
+  );
+  --accent: light-dark(rgb(229 242 255), rgb(13 39 63));
+  --accent-foreground: var(--primary);
+  --destructive: light-dark(rgb(226 85 7), rgb(255 133 73));
+  --border: light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%));
+  --input: light-dark(
+    rgb(26 28 31 / 11.8%),
+    color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+  );
+  --ring: light-dark(rgb(51 156 255), rgb(131 195 255 / 76%));
+  --font-size-base: 14px;
+  --red: light-dark(rgb(186 38 35), rgb(250 66 62));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans: -apple-system, system-ui, "Segoe UI", sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 430;
+  --font-weight-medium: 500;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --radius: 10px;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z'/%3E%3C/svg%3E");
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+  --color-background-primary: var(--background);
+  --color-text-primary: var(--foreground);
+  --color-border-secondary: var(--border);
+}
+
+:root[data-visualize-standalone] {
+  background-color: var(--background) !important;
+}
+
+/* Generic mobile code-block hosts provide light/dark mode but no series palette.
+   AppBlock hosts set all six variables themselves. */
+:root:not([data-app-block-surface]) {
+  --viz-series-1: var(--primary);
+  --viz-series-2: light-dark(#f3883b, #f59a56);
+  --viz-series-3: light-dark(#5dc977, #74d58b);
+  --viz-series-4: light-dark(#eb77b1, #f08fc0);
+  --viz-series-5: light-dark(#9b79ec, #aa91ef);
+  --viz-series-6: light-dark(#3ab9b1, #5acbc2);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html > body {
+  margin: 0;
+  padding: 5px;
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-normal);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+}
+
+:root:not([data-app-block-surface]) > body {
+  padding: 12px;
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+b,
+strong,
+th {
+  font-weight: var(--font-weight-medium);
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table-responsive > .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead th {
+  padding-block: 8px;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 6px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align="right"]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align="center"]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+#widget > :not(.card) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: none;
+  font-size: var(--font-size-tooltip);
+  line-height: var(--line-height-tooltip);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The bundled tooltip runtime owns [data-tooltip]. AppBlock's CSS-only
+   pseudo-tooltip can widen dense grids even while hidden. */
+main [data-tooltip]::after {
+  content: none;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.viz-badge {
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-weight: var(--font-weight-medium);
+}
+
+small,
+.text-small,
+.viz-badge {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls > .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls > .form-label > :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+.btn {
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn-primary {
+  border-color: transparent;
+  color: var(--interactive-label-primary-default, var(--primary-foreground));
+  background: var(--interactive-bg-primary-default, var(--foreground));
+  background-clip: padding-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(
+    in srgb,
+    var(--interactive-label-primary-default, var(--primary-foreground)) 50%,
+    transparent
+  );
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: padding-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  background: var(--secondary);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type="file"] {
+  padding: 0;
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control[type="file"]::file-selector-button {
+  min-height: 26px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+}
+
+.form-control[type="file"]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type="color"] {
+  width: 40px;
+  height: 28px;
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+}
+
+textarea.form-control {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 32px 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 10px) 50%;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-check {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+  border-color: var(--input);
+  border-radius: var(--radius-sm);
+  background-color: var(--secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: "";
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+}
+
+.form-check-input[type="radio"] {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+}
+
+.form-check-input[type="radio"]:checked {
+  border: 2px solid var(--primary);
+  background:
+    radial-gradient(circle, var(--primary-foreground) 0 2.5px, transparent 3px),
+    var(--primary);
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+  box-shadow: var(--shadow-sm);
+  content: "";
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--primary);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  border: 0;
+  accent-color: var(--primary);
+  background: linear-gradient(
+      color-mix(in srgb, var(--foreground) 7%, transparent),
+      color-mix(in srgb, var(--foreground) 7%, transparent)
+    )
+    center / 100% 2px no-repeat;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-webkit-slider-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    .is-selected
+  ) {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.btn.viz-tile:is([aria-pressed="true"], [aria-selected="true"], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget > svg {
+  width: 100%;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+</style>
+</head>
+<body>
+<div id="llm-lab">
+  <style>
+    #llm-lab{--bg:#07090e;--panel:#0d1119;--panel2:#111827;--line:#273142;--text:#e8edf5;--muted:#93a1b4;--cyan:#42e8e0;--blue:#5f8cff;--violet:#a778ff;--orange:#ffad57;--green:#65e09b;--red:#ff6d7a;max-width:1180px;margin:0 auto;background:radial-gradient(circle at 82% 3%,rgba(66,232,224,.12),transparent 24%),radial-gradient(circle at 10% 16%,rgba(95,140,255,.10),transparent 28%),var(--bg);color:var(--text);font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;border:1px solid #1b2432;overflow:hidden}
+    #llm-lab *{box-sizing:border-box} #llm-lab a{color:var(--cyan);text-decoration:none} #llm-lab a:hover{text-decoration:underline}
+    #llm-lab .shell{padding:34px clamp(18px,4vw,54px) 42px} #llm-lab .topline{display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font:600 11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+    #llm-lab .status{display:inline-flex;align-items:center;gap:8px} #llm-lab .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 14px var(--green)}
+    #llm-lab h1{font-size:clamp(34px,6vw,72px);line-height:.98;letter-spacing:-.055em;margin:40px 0 18px;max-width:930px;font-weight:700}
+    #llm-lab .hero-copy{max-width:790px;color:#b9c3d2;font-size:17px;line-height:1.75;margin:0}
+    #llm-lab .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:25px} #llm-lab .chip{font:600 11px/1 ui-monospace,SFMono-Regular,monospace;letter-spacing:.05em;border:1px solid var(--line);padding:8px 10px;background:#0a0e15;color:#b9c5d6}
+    #llm-lab .section{margin-top:58px} #llm-lab .section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:13px;margin-bottom:22px}
+    #llm-lab h2{font-size:23px;letter-spacing:-.025em;margin:0} #llm-lab .kicker{color:var(--cyan);font:700 11px/1 ui-monospace,SFMono-Regular,monospace;letter-spacing:.12em;margin-bottom:8px}
+    #llm-lab .section-note{max-width:520px;text-align:right;color:var(--muted);font-size:12px;line-height:1.55}
+    #llm-lab .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px} #llm-lab .finding{min-height:182px;border:1px solid var(--line);background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.01));padding:19px;position:relative}
+    #llm-lab .finding:before{content:"";position:absolute;inset:-1px auto auto -1px;width:28px;border-top:2px solid var(--cyan)} #llm-lab .finding .n{font:700 30px/1 ui-monospace,SFMono-Regular,monospace;color:var(--cyan);margin-bottom:16px}
+    #llm-lab .finding h3{font-size:15px;margin:0 0 8px} #llm-lab .finding p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.65}
+    #llm-lab .exec{display:grid;grid-template-columns:1.15fr .85fr;gap:18px} #llm-lab .brief{border-left:2px solid var(--cyan);padding:2px 0 2px 20px}
+    #llm-lab .brief p{font-size:15px;line-height:1.8;color:#c2ccda;margin:0 0 12px} #llm-lab .verdict{background:#0b1018;border:1px solid var(--line);padding:18px}
+    #llm-lab .verdict-row{display:grid;grid-template-columns:105px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #202a39;font-size:12.5px} #llm-lab .verdict-row:last-child{border:0} #llm-lab .verdict-row b{color:var(--cyan)}
+    #llm-lab .legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 18px;color:var(--muted);font-size:11px} #llm-lab .legend span{display:flex;align-items:center;gap:6px} #llm-lab .sw{width:9px;height:9px;display:inline-block}
+    #llm-lab .chartbox{border:1px solid var(--line);background:rgba(9,13,20,.72);padding:18px;overflow:hidden} #llm-lab .chart-title{font-size:14px;font-weight:700;margin:0 0 5px} #llm-lab .chart-sub{color:var(--muted);font-size:11px;margin-bottom:18px}
+    #llm-lab svg{display:block;width:100%;height:auto} #llm-lab .axis{fill:var(--muted);font-size:11px} #llm-lab .grid{stroke:#263142;stroke-width:1} #llm-lab .label{fill:var(--text);font-size:11px} #llm-lab .value{fill:var(--text);font-size:11px;font-weight:700}
+    #llm-lab .split{display:grid;grid-template-columns:1.2fr .8fr;gap:18px} #llm-lab .table-wrap{overflow-x:auto;border:1px solid var(--line)} #llm-lab table{border-collapse:collapse;width:100%;min-width:780px;background:rgba(8,12,18,.8)}
+    #llm-lab th,#llm-lab td{border-bottom:1px solid #222d3c;padding:13px 14px;text-align:left;font-size:12px;line-height:1.5;vertical-align:top} #llm-lab th{color:#94a5bb;font:700 10px/1.3 ui-monospace,SFMono-Regular,monospace;text-transform:uppercase;letter-spacing:.07em;background:#0d131d}
+    #llm-lab td.num{font-family:ui-monospace,SFMono-Regular,monospace;text-align:right;white-space:nowrap} #llm-lab .best{color:var(--green);font-weight:700} #llm-lab .na{color:#617086} #llm-lab .tag{display:inline-block;border:1px solid #304057;color:#b8c4d5;padding:3px 6px;font-size:10px;white-space:nowrap}
+    #llm-lab .bars{display:grid;gap:12px} #llm-lab .bar-row{display:grid;grid-template-columns:120px 1fr 60px;gap:10px;align-items:center;font-size:11px} #llm-lab .track{height:22px;background:#111a27;border:1px solid #263244;position:relative} #llm-lab .fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));position:relative} #llm-lab .fill:after{content:"";position:absolute;right:0;top:0;height:100%;border-right:1px solid #d8ffff;box-shadow:0 0 12px var(--cyan)}
+    #llm-lab .price-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px} #llm-lab .price{border:1px solid var(--line);padding:17px;background:#0b1018} #llm-lab .price h3{font-size:14px;margin:0 0 16px} #llm-lab .price-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px} #llm-lab .price-pair div{border-top:1px solid #273142;padding-top:10px} #llm-lab .price strong{display:block;font:700 20px/1.1 ui-monospace,SFMono-Regular,monospace} #llm-lab .price small{color:var(--muted);font-size:10px}
+    #llm-lab .method{display:grid;grid-template-columns:repeat(3,1fr);gap:12px} #llm-lab .method div{border-top:1px solid var(--line);padding:14px 4px;color:var(--muted);font-size:11.5px;line-height:1.6} #llm-lab .method b{display:block;color:var(--text);margin-bottom:5px}
+    #llm-lab .sources{counter-reset:src} #llm-lab .source{counter-increment:src;display:grid;grid-template-columns:36px 1fr;gap:8px;padding:12px 0;border-bottom:1px solid #202a38;font-size:11px;line-height:1.55;color:var(--muted);word-break:break-word} #llm-lab .source:before{content:"S" counter(src);color:var(--cyan);font-family:ui-monospace,SFMono-Regular,monospace}
+    #llm-lab footer{margin-top:42px;border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;gap:20px;color:#6f7e92;font:10px/1.5 ui-monospace,SFMono-Regular,monospace}
+    #llm-lab sup{color:var(--cyan);font-size:9px} #llm-lab .warn{color:var(--orange)}
+    @media(max-width:860px){#llm-lab .grid4,#llm-lab .price-grid{grid-template-columns:repeat(2,1fr)}#llm-lab .exec,#llm-lab .split{grid-template-columns:1fr}#llm-lab .section-note{text-align:left}#llm-lab .section-head{align-items:start;flex-direction:column}.bar-row{grid-template-columns:95px 1fr 50px!important}}
+    @media(max-width:520px){#llm-lab .grid4,#llm-lab .price-grid,#llm-lab .method{grid-template-columns:1fr}#llm-lab h1{font-size:39px}#llm-lab .topline{align-items:flex-start;flex-direction:column}#llm-lab footer{flex-direction:column}}
+    @media print{#llm-lab{background:#07090e!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#llm-lab .section{break-inside:avoid}}
+  </style>
+  <main class="shell">
+    <div class="topline"><span>FRONTIER MODEL EVALUATION // 2026.07</span><span class="status"><i class="dot"></i> Evidence locked · 2026-07-30</span></div>
+    <h1>顶尖大模型<br>能力基准研究</h1>
+    <p class="hero-copy">GPT‑5.6 Sol、GLM‑5.2、Qwen3.7‑Max 与 Grok 4.5 的硬核横评。核心原则：同名基准才并列、不同版本不强拼、厂商未披露即留空。结论服务于模型选型，而不是制造一个虚假的“总冠军”。</p>
+    <div class="hero-meta"><span class="chip">04 FLAGSHIPS</span><span class="chip">SWE‑BENCH PRO</span><span class="chip">AIME / MMMU‑PRO</span><span class="chip">1M CONTEXT</span><span class="chip">API ECONOMICS</span></div>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">00 / SCOPE</div><h2>对象与可比性边界</h2></div><div class="section-note">“Qwen”采用当前稳定旗舰 Qwen3.7‑Max；“GLM”采用 GLM‑5.2。二者均以官方文档当前推荐为准。<sup>[S3][S4]</sup></div></div>
+      <div class="grid4">
+        <article class="finding"><div class="n">5.6</div><h3>GPT‑5.6 Sol</h3><p>闭源综合旗舰。SWE‑Bench Pro 64.6%，MMMU‑Pro 83.0%（无工具）；1M 级长上下文评测数据最完整。<sup>[S1]</sup></p></article>
+        <article class="finding"><div class="n">5.2</div><h3>GLM‑5.2</h3><p>开权重工程旗舰。SWE‑Bench Pro 62.1%，原生文本模型、1M 上下文、128K 最大输出。<sup>[S3]</sup></p></article>
+        <article class="finding"><div class="n">3.7</div><h3>Qwen3.7‑Max</h3><p>阿里云稳定旗舰，1M 上下文、工具调用与内置工具齐全；公开页未给本报告三项同版跑分。<sup>[S4]</sup></p></article>
+        <article class="finding"><div class="n">4.5</div><h3>Grok 4.5</h3><p>编码/Agent 旗舰。SWE‑Bench Pro 64.7%，约 80 tok/s，输入 $2、输出 $6 / M tokens。<sup>[S2]</sup></p></article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">01 / EXECUTIVE SUMMARY</div><h2>执行摘要</h2></div><div class="section-note">答案不是“谁最强”，而是“谁在你的约束下最优”。</div></div>
+      <div class="exec">
+        <div class="brief">
+          <p><b>综合高难工作：</b>GPT‑5.6 Sol 的公开证据最完整，在编程、多模态和长上下文实测上形成最均衡的证据链；代价是最高的输出单价。</p>
+          <p><b>编码性价比：</b>Grok 4.5 以 64.7% 的 SWE‑Bench Pro 略高于 GPT‑5.6 Sol 的 64.6%，但输出价格仅 $6/M；0.1 个百分点不构成统计意义上的绝对领先，应视为同一梯队。<sup>[S1][S2]</sup></p>
+          <p><b>超长工程：</b>GLM‑5.2 与 Qwen3.7‑Max 都给出 1M 上下文。GLM 同时公开了 SWE‑Bench Pro，适合长代码库；Qwen 的工具生态与中国区定价更有部署优势，但旗舰公开基准透明度较弱。<sup>[S3][S4]</sup></p>
+          <p><b>多模态：</b>GPT‑5.6 Sol 有明确 MMMU‑Pro 83.0%；GLM‑5.2 与公开的 Qwen3.7‑Max 页面均标注文本输入，不能把同家族视觉模型成绩移植过来。<sup>[S1][S3][S4]</sup></p>
+        </div>
+        <div class="verdict">
+          <div class="verdict-row"><b>最佳综合</b><span>GPT‑5.6 Sol</span></div>
+          <div class="verdict-row"><b>编码/成本</b><span>Grok 4.5</span></div>
+          <div class="verdict-row"><b>开权重工程</b><span>GLM‑5.2</span></div>
+          <div class="verdict-row"><b>国内生态</b><span>Qwen3.7‑Max</span></div>
+          <div class="verdict-row"><b>视觉理解</b><span>GPT‑5.6 Sol（已披露同版 MMMU‑Pro）</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">02 / KEY FINDINGS</div><h2>关键发现卡</h2></div><div class="section-note">数字均为官方公开值；“未披露”不是 0 分。</div></div>
+      <div class="grid4">
+        <article class="finding"><div class="n">64.7</div><h3>SWE‑Bench Pro 最高公开值</h3><p>Grok 4.5，较 GPT‑5.6 Sol 高 0.1pt，实际应判定为并列第一梯队。<sup>[S1][S2]</sup></p></article>
+        <article class="finding"><div class="n">83.0</div><h3>MMMU‑Pro（无工具）</h3><p>GPT‑5.6 Sol。开启工具后为 84.6%，工具配置会显著改变跑分。<sup>[S1]</sup></p></article>
+        <article class="finding"><div class="n">1M</div><h3>上下文第一梯队</h3><p>GPT‑5.6 Sol、GLM‑5.2、Qwen3.7‑Max 均进入 1M 档；窗口大小不等于有效召回率。<sup>[S1][S3][S4]</sup></p></article>
+        <article class="finding"><div class="n">$6</div><h3>最低公开输出价</h3><p>Grok 4.5 为 $6/M tokens；GPT‑5.6 Sol 为 $30/M，差 5 倍。<sup>[S1][S2]</sup></p></article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">03 / BENCHMARKS</div><h2>多基准分组柱状图</h2></div><div class="section-note">AIME：各旗舰当前官方页未提供同一届、同一工具设置的四方结果，故不画伪柱。附表保留披露状态。</div></div>
+      <div class="legend"><span><i class="sw" style="background:var(--cyan)"></i>GPT‑5.6 Sol</span><span><i class="sw" style="background:var(--violet)"></i>GLM‑5.2</span><span><i class="sw" style="background:var(--orange)"></i>Qwen3.7‑Max</span><span><i class="sw" style="background:var(--blue)"></i>Grok 4.5</span></div>
+      <div class="chartbox">
+        <p class="chart-title">公开、可同名核验的旗舰跑分</p><p class="chart-sub">单位：% ｜ 空缺代表官方当前页未披露，不代表能力为零</p>
+        <svg viewBox="0 0 940 410" role="img" aria-label="SWE-Bench Pro 与 MMMU-Pro 分组柱状图">
+          <g transform="translate(90,22)">
+            <line class="grid" x1="0" y1="0" x2="0" y2="310"/><line class="grid" x1="0" y1="310" x2="790" y2="310"/>
+            <line class="grid" x1="0" y1="232.5" x2="790" y2="232.5"/><line class="grid" x1="0" y1="155" x2="790" y2="155"/><line class="grid" x1="0" y1="77.5" x2="790" y2="77.5"/><line class="grid" x1="0" y1="0" x2="790" y2="0"/>
+            <text class="axis" x="-14" y="314" text-anchor="end">0</text><text class="axis" x="-14" y="236" text-anchor="end">25</text><text class="axis" x="-14" y="159" text-anchor="end">50</text><text class="axis" x="-14" y="81" text-anchor="end">75</text><text class="axis" x="-14" y="4" text-anchor="end">100</text>
+            <g>
+              <rect x="72" y="109.7" width="54" height="200.3" fill="var(--cyan)"/><text class="value" x="99" y="100" text-anchor="middle">64.6</text>
+              <rect x="136" y="117.5" width="54" height="192.5" fill="var(--violet)"/><text class="value" x="163" y="108" text-anchor="middle">62.1</text>
+              <rect x="200" y="306" width="54" height="4" fill="none" stroke="var(--orange)" stroke-dasharray="4 3"/><text class="axis" x="227" y="290" text-anchor="middle">N/D</text>
+              <rect x="264" y="109.4" width="54" height="200.6" fill="var(--blue)"/><text class="value" x="291" y="100" text-anchor="middle">64.7</text>
+              <text class="label" x="195" y="346" text-anchor="middle">SWE‑Bench Pro</text>
+            </g>
+            <g>
+              <rect x="484" y="52.7" width="54" height="257.3" fill="var(--cyan)"/><text class="value" x="511" y="43" text-anchor="middle">83.0</text>
+              <rect x="548" y="306" width="54" height="4" fill="none" stroke="var(--violet)" stroke-dasharray="4 3"/><text class="axis" x="575" y="290" text-anchor="middle">N/D</text>
+              <rect x="612" y="306" width="54" height="4" fill="none" stroke="var(--orange)" stroke-dasharray="4 3"/><text class="axis" x="639" y="290" text-anchor="middle">N/D</text>
+              <rect x="676" y="306" width="54" height="4" fill="none" stroke="var(--blue)" stroke-dasharray="4 3"/><text class="axis" x="703" y="290" text-anchor="middle">N/D</text>
+              <text class="label" x="607" y="346" text-anchor="middle">MMMU‑Pro · 无工具</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="table-wrap" style="margin-top:14px"><table>
+        <thead><tr><th>模型</th><th>SWE‑Bench Pro</th><th>AIME</th><th>MMMU‑Pro</th><th>口径备注</th></tr></thead>
+        <tbody>
+          <tr><td>GPT‑5.6 Sol</td><td class="num">64.6%</td><td class="na">当前发布页未披露 AIME</td><td class="num best">83.0% 无工具 / 84.6% 工具</td><td>OpenAI 官方；Sol，非 Ultra。<sup>[S1]</sup></td></tr>
+          <tr><td>GLM‑5.2</td><td class="num">62.1%</td><td class="na">未披露同版</td><td class="na">文本输入模型，不适用</td><td>Z.AI 官方；max reasoning。<sup>[S3]</sup></td></tr>
+          <tr><td>Qwen3.7‑Max</td><td class="na">当前模型页未披露</td><td class="na">未披露同版</td><td class="na">当前推荐页标注文本旗舰</td><td>官方页确认定位/窗口/工具，不跨代移植成绩。<sup>[S4]</sup></td></tr>
+          <tr><td>Grok 4.5</td><td class="num best">64.7%</td><td class="na">当前发布页未披露</td><td class="na">当前发布页未披露</td><td>SpaceXAI 官方；厂商 harness。<sup>[S2]</sup></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">04 / CAPABILITY MAP</div><h2>多维能力雷达图</h2></div><div class="section-note">证据加权指数（0–100），不是厂商原始基准。编程取 SWE‑Bench Pro；视觉取 MMMU/输入模态；长上下文取窗口+公开长上下文实测；成本按输出价反向归一；生态与工具按官方功能覆盖评分。</div></div>
+      <div class="split">
+        <div class="chartbox">
+          <p class="chart-title">证据加权能力轮廓</p><p class="chart-sub">缺失基准采用保守中性值并降低证据权重；仅用于结构化选型</p>
+          <svg id="radar" viewBox="0 0 620 500" role="img" aria-label="四个模型的多维能力雷达图"></svg>
+        </div>
+        <div class="chartbox">
+          <p class="chart-title">指数解释</p><p class="chart-sub">同一模型的“形状”比模型之间 1–2 分的小差异更有意义</p>
+          <div class="verdict-row"><b>GPT‑5.6</b><span>综合、视觉、长上下文证据最强；成本明显偏高。</span></div>
+          <div class="verdict-row"><b>GLM‑5.2</b><span>工程编码与 1M 长上下文突出；纯文本限制视觉任务。</span></div>
+          <div class="verdict-row"><b>Qwen3.7</b><span>工具、国内云生态、1M 上下文突出；同版跑分披露不足。</span></div>
+          <div class="verdict-row"><b>Grok 4.5</b><span>编码与成本形成最强组合；长上下文/多模态公开证据较少。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">05 / CONTEXT</div><h2>长上下文对比</h2></div><div class="section-note">标称窗口 ≠ 有效记忆。只有 GPT‑5.6 同时公开了 512K–1M 区间 MRCR/GraphWalks 成绩。<sup>[S1]</sup></div></div>
+      <div class="chartbox">
+        <div class="bars">
+          <div class="bar-row"><span>GPT‑5.6 Sol</span><div class="track"><div class="fill" style="width:100%"></div></div><b>1M*</b></div>
+          <div class="bar-row"><span>GLM‑5.2</span><div class="track"><div class="fill" style="width:100%;background:linear-gradient(90deg,var(--violet),#d4b8ff)"></div></div><b>1M</b></div>
+          <div class="bar-row"><span>Qwen3.7‑Max</span><div class="track"><div class="fill" style="width:100%;background:linear-gradient(90deg,var(--orange),#ffd09a)"></div></div><b>1M</b></div>
+          <div class="bar-row"><span>Grok 4.5</span><div class="track"><div class="fill" style="width:50%;background:linear-gradient(90deg,var(--blue),#a9bfff)"></div></div><b>500K†</b></div>
+        </div>
+        <p class="chart-sub" style="margin:16px 0 0">* GPT‑5.6 Sol：MRCR v2 8‑needle 在 512K–1M 区间为 73.8%，GraphWalks BFS 1M F1 为 77.1%。<sup>[S1]</sup>　† Grok 4.5 的 500K 来自 API 聚合页复核，官方发布文仅明确价格与能力，故证据等级低一档。<sup>[S5]</sup></p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">06 / ECONOMICS</div><h2>API 定价对比</h2></div><div class="section-note">均按每百万 tokens。Qwen 展示中国区 ≤32K 原价并按 2026‑07‑30 约 ¥7.2/$ 做辅助换算；GLM 公共按量价格页未在本次可核验页面给出，避免引用经销商价。</div></div>
+      <div class="price-grid">
+        <article class="price"><h3>GPT‑5.6 Sol <sup>[S1]</sup></h3><div class="price-pair"><div><strong>$5</strong><small>INPUT / M</small></div><div><strong>$30</strong><small>OUTPUT / M</small></div></div></article>
+        <article class="price"><h3>GLM‑5.2 <sup>[S3]</sup></h3><div class="price-pair"><div><strong class="warn">N/D</strong><small>OFFICIAL PAYG</small></div><div><strong class="warn">N/D</strong><small>OFFICIAL PAYG</small></div></div></article>
+        <article class="price"><h3>Qwen3.7‑Max <sup>[S6]</sup></h3><div class="price-pair"><div><strong>¥2.5</strong><small>INPUT / M ≤32K</small></div><div><strong>¥10</strong><small>OUTPUT / M ≤32K</small></div></div></article>
+        <article class="price"><h3>Grok 4.5 <sup>[S2]</sup></h3><div class="price-pair"><div><strong>$2</strong><small>INPUT / M</small></div><div><strong class="best">$6</strong><small>OUTPUT / M</small></div></div></article>
+      </div>
+      <div class="table-wrap" style="margin-top:14px"><table>
+        <thead><tr><th>模型</th><th>假设任务：1M 输入 + 0.2M 输出</th><th>成本判断</th><th>注意事项</th></tr></thead>
+        <tbody>
+          <tr><td>GPT‑5.6 Sol</td><td class="num">$11.00</td><td>质量优先</td><td>缓存读取可享 90% 折扣；缓存写入 1.25×。<sup>[S1]</sup></td></tr>
+          <tr><td>GLM‑5.2</td><td class="na">不可核验</td><td>需在 Z.AI 控制台实时报价</td><td>订阅 Coding Plan 与按 token API 不应混算。</td></tr>
+          <tr><td>Qwen3.7‑Max</td><td class="num">¥4.50（≤32K 档，仅示意）</td><td>国内部署成本强</td><td>长提示会进入更高阶梯价；1M 任务不能直接套用 ≤32K 单价。<sup>[S6]</sup></td></tr>
+          <tr><td>Grok 4.5</td><td class="num best">$3.20</td><td>编码性价比最强</td><td>官方称约 80 tok/s、SWE 任务 token 效率更高。<sup>[S2]</sup></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">07 / DECISION TABLE</div><h2>场景选型建议</h2></div><div class="section-note">基准只能筛选候选模型；最终应以你的真实任务集做 30–100 条盲测。</div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>场景</th><th>首选</th><th>备选</th><th>为什么</th><th>上线前必须测试</th></tr></thead>
+        <tbody>
+          <tr><td>复杂研究、财务分析、长报告</td><td><span class="tag">GPT‑5.6 Sol</span></td><td>Qwen3.7‑Max</td><td>综合证据、多模态、长上下文实测最完整。</td><td>事实引用准确率、表格计算、总 token 成本。</td></tr>
+          <tr><td>代码修复 / Coding Agent</td><td><span class="tag">Grok 4.5</span></td><td>GPT‑5.6 Sol / GLM‑5.2</td><td>SWE‑Bench Pro 第一梯队，输出价显著低。</td><td>私有仓库 50 个 issue 的 resolve rate 与回归失败率。</td></tr>
+          <tr><td>百万上下文代码库</td><td><span class="tag">GLM‑5.2</span></td><td>GPT‑5.6 Sol</td><td>1M + 128K 输出，针对长程工程训练；开权重可控。</td><td>跨文件依赖召回、长任务目标漂移、工具稳定性。</td></tr>
+          <tr><td>中文内容、国内云、合规采购</td><td><span class="tag">Qwen3.7‑Max</span></td><td>GLM‑5.2</td><td>阿里云区域、工具链与人民币定价更贴合国内团队。</td><td>中文风格一致性、敏感内容策略、区域功能差异。</td></tr>
+          <tr><td>图表 / 截图 / 复杂视觉问答</td><td><span class="tag">GPT‑5.6 Sol</span></td><td>另选专用 Qwen‑VL / GLM‑5V</td><td>本组唯一披露同版 MMMU‑Pro 的综合旗舰。</td><td>自有截图、PDF、低清图、OCR 与空间关系错误。</td></tr>
+          <tr><td>大规模批处理、成本敏感</td><td><span class="tag">Grok 4.5</span></td><td>Qwen3.7‑Max</td><td>美元 API 输出价低；Qwen 中国区短上下文价更低。</td><td>P95 延迟、重试率、缓存命中、每个成功任务总成本。</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="kicker">08 / METHODOLOGY</div><h2>方法、限制与审计规则</h2></div><div class="section-note">这部分决定报告是否可信。</div></div>
+      <div class="method">
+        <div><b>同版原则</b>不把 Qwen3.5/3.6、GLM‑5V、Grok 旧版成绩贴到当前旗舰；不把 AIME 2025 与 AIME 2026 当成同一尺度。</div>
+        <div><b>设置原则</b>工具、reasoning effort、harness、pass@k 均会改变分数。报告在可见位置注明，无设置说明的数据不做精确排序。</div>
+        <div><b>证据等级</b>厂商官方文档优先；第三方仅补齐官方未明确的规格，并单独标注。厂商自测不等于独立复现。</div>
+        <div><b>雷达原则</b>雷达为选型指数，不是原始测评。缺失项采取保守中性值，防止“N/D 被误画成 0”。</div>
+        <div><b>价格原则</b>统一每百万 token；不同币种不强制伪精确换算；阶梯价只用于对应上下文区间。</div>
+        <div><b>最终决策</b>公开基准只占采购判断的一半。另一半应来自你的数据、延迟、错误成本、安全与稳定性。</div>
+      </div>
+    </section>
+
+    <section class="section sources">
+      <div class="section-head"><div><div class="kicker">09 / SOURCES</div><h2>完整来源清单</h2></div><div class="section-note">正文以 [S#] 对应；访问日期均为 2026‑07‑30。</div></div>
+      <div class="source"><div><a href="https://openai.com/index/gpt-5-6/">OpenAI — GPT‑5.6: Frontier intelligence that scales with your ambition</a>。用于 SWE‑Bench Pro、MMMU‑Pro、长上下文实测、模型定价与功能。</div></div>
+      <div class="source"><div><a href="https://x.ai/news/grok-4-5">SpaceXAI — Introducing Grok 4.5</a>。用于 SWE‑Bench Pro、Terminal‑Bench、吞吐、token 效率与官方 API 定价。</div></div>
+      <div class="source"><div><a href="https://docs.z.ai/guides/llm/glm-5.2">Z.AI Developer Document — GLM‑5.2 Overview</a>。用于输入模态、1M 上下文、128K 输出、SWE‑Bench Pro 与工程定位。</div></div>
+      <div class="source"><div><a href="https://help.aliyun.com/en/model-studio/text-generation-model/">Alibaba Cloud Model Studio — Text generation models</a>。用于 Qwen3.7‑Max 当前旗舰定位、1M 窗口、工具/结构化输出能力。</div></div>
+      <div class="source"><div><a href="https://openrouter.ai/x-ai/grok-4.5">OpenRouter — xAI Grok 4.5 model page</a>。仅用于复核 500K 上下文；证据等级低于厂商官方。</div></div>
+      <div class="source"><div><a href="https://help.aliyun.com/en/model-studio/model-qwen3-max">Alibaba Cloud Model Studio — qwen3‑max Model Info</a>。用于 Qwen 短上下文原始人民币阶梯价；版本页与 3.7 系列命名存在产品文档迭代差异，因此不外推其基准成绩。</div></div>
+    </section>
+    <footer><span>FRONTIER LLM BENCHMARK LAB // CHINESE EDITION</span><span>数据截止 2026‑07‑30 · 基准会快速过时，请以链接页面最新版本为准</span></footer>
+  </main>
+  <script>
+    (function(){
+      const svg=document.getElementById("radar");
+      if(!svg)return;
+      const NS="http://www.w3.org/2000/svg",cx=310,cy=244,r=176;
+      const axes=["编程","推理/知识","多模态","长上下文","成本效率","工具/生态"];
+      const series=[
+        {name:"GPT‑5.6 Sol",color:"#42e8e0",v:[92,97,96,95,42,96]},
+        {name:"GLM‑5.2",color:"#a778ff",v:[89,86,28,92,78,84]},
+        {name:"Qwen3.7‑Max",color:"#ffad57",v:[76,84,32,90,91,94]},
+        {name:"Grok 4.5",color:"#5f8cff",v:[93,87,68,66,96,82]}
+      ];
+      function el(tag,attrs,text){const n=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;return n}
+      function point(i,val){const a=-Math.PI/2+i*Math.PI*2/axes.length;return [cx+Math.cos(a)*r*val/100,cy+Math.sin(a)*r*val/100]}
+      [20,40,60,80,100].forEach(level=>{const pts=axes.map((_,i)=>point(i,level).join(",")).join(" ");svg.appendChild(el("polygon",{points:pts,fill:"none",stroke:"#263142","stroke-width":"1"}))});
+      axes.forEach((label,i)=>{const p=point(i,100),lp=point(i,116);svg.appendChild(el("line",{x1:cx,y1:cy,x2:p[0],y2:p[1],stroke:"#263142"}));const t=el("text",{x:lp[0],y:lp[1],"text-anchor":i===0||i===3?"middle":(i<3?"start":"end"),fill:"#aab6c7","font-size":"12"},label);svg.appendChild(t)});
+      series.forEach(s=>{const pts=s.v.map((v,i)=>point(i,v).join(",")).join(" ");svg.appendChild(el("polygon",{points:pts,fill:s.color,"fill-opacity":".08",stroke:s.color,"stroke-width":"2"}));s.v.forEach((v,i)=>{const p=point(i,v);svg.appendChild(el("circle",{cx:p[0],cy:p[1],r:"3",fill:s.color}))})});
+      series.forEach((s,i)=>{const y=440+i*16;svg.appendChild(el("rect",{x:92,y:y-8,width:9,height:9,fill:s.color}));svg.appendChild(el("text",{x:108,y:y,fill:"#c2ccda","font-size":"11"},s.name))});
+    })();
+  </script>
+</div>
+
+<script id="codex-visualization-floating-ui-core" src="https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js"></script>
+<script id="codex-visualization-floating-ui-dom" src="https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js"></script>
+<script id="codex-visualization-lucide" async src="https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js"></script>
+<script id="codex-visualization-tooltip">/* oxlint-disable typescript/no-unsafe-argument, typescript/no-unsafe-call, typescript/no-unsafe-return */
+// Runs inside the visualization sandbox, not the host webview.
+(() => {
+  if (window.FloatingUIDOM == null) {
+    return;
+  }
+  const { autoUpdate, computePosition, flip, offset, shift, size } =
+    window.FloatingUIDOM;
+  const tooltipPlacements = new Set(["top", "right", "bottom", "left"]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  const hoverDelay = 700;
+  const skipDelay = 300;
+  let activeTrigger = null;
+  let pendingTrigger = null;
+  let tooltip = null;
+  let openTimeout = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let skipDelayUntil = 0;
+
+  const getTrigger = (target) =>
+    target?.nodeType === Node.ELEMENT_NODE
+      ? target.closest("[data-tooltip]")
+      : null;
+  const containsTarget = (trigger, target) =>
+    target?.nodeType != null && trigger.contains(target);
+  const getContent = (trigger) =>
+    trigger.getAttribute("data-tooltip")?.trim() ?? "";
+  const getPlacement = (trigger) => {
+    const placement = trigger.getAttribute("data-tooltip-placement");
+    return tooltipPlacements.has(placement) ? placement : "top";
+  };
+  const getTooltip = () => {
+    if (tooltip == null) {
+      tooltip = document.createElement("div");
+      tooltip.id = tooltipId;
+      tooltip.className = "tooltip";
+      tooltip.setAttribute("role", "tooltip");
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) => {
+    const ids = new Set(
+      (trigger.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute("aria-describedby");
+    } else {
+      trigger.setAttribute("aria-describedby", [...ids].join(" "));
+    }
+  };
+  const clearOpenTimeout = () => {
+    if (openTimeout != null) {
+      window.clearTimeout(openTimeout);
+      openTimeout = null;
+    }
+    pendingTrigger = null;
+  };
+  const closeTooltip = (activateSkipDelay = true) => {
+    clearOpenTimeout();
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+    if (activateSkipDelay) {
+      skipDelayUntil = Date.now() + skipDelay;
+    }
+  };
+  const updatePosition = (trigger, floating) => {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              "--tooltip-available-width",
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              "--tooltip-available-height",
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: "fixed",
+    })
+      .then(({ x, y }) => {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = "visible";
+      })
+      .catch(() => {
+        if (activeTrigger === trigger && request === positionRequest) {
+          closeTooltip(false);
+        }
+      });
+  };
+  const openTooltip = (trigger) => {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    clearOpenTimeout();
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = "hidden";
+    floating.style.transform = "translate(0, 0)";
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    autoUpdateCleanup = autoUpdate(trigger, floating, () => {
+      updatePosition(trigger, floating);
+    });
+  };
+  const requestOpen = (trigger, immediate = false) => {
+    if (
+      getContent(trigger).length === 0 ||
+      activeTrigger === trigger ||
+      pendingTrigger === trigger
+    ) {
+      return;
+    }
+    clearOpenTimeout();
+    pendingTrigger = trigger;
+    const delay =
+      immediate || activeTrigger != null || Date.now() < skipDelayUntil
+        ? 0
+        : hoverDelay;
+    if (delay === 0) {
+      openTooltip(trigger);
+      return;
+    }
+    openTimeout = window.setTimeout(() => {
+      openTimeout = null;
+      pendingTrigger = null;
+      openTooltip(trigger);
+    }, delay);
+  };
+  const handlePointerOpen = (event) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    requestOpen(trigger);
+  };
+  const handleLeave = (event) => {
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) => {
+    const trigger = getTrigger(event.target);
+    if (trigger?.matches(":focus-visible")) {
+      requestOpen(trigger, true);
+    }
+  };
+  const handleKeyDown = (event) => {
+    if (event.key === "Escape") {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) => {
+    const trigger = getTrigger(event.target);
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const destroy = () => {
+    closeTooltip(false);
+    document.removeEventListener("pointerover", handlePointerOpen);
+    document.removeEventListener("pointerout", handleLeave);
+    document.removeEventListener("focusin", handleFocusIn);
+    document.removeEventListener("focusout", handleLeave);
+    document.removeEventListener("keydown", handleKeyDown);
+    document.removeEventListener("contextmenu", handleContextMenu);
+    tooltip = null;
+  };
+
+  document.addEventListener("pointerover", handlePointerOpen);
+  document.addEventListener("pointerout", handleLeave);
+  document.addEventListener("focusin", handleFocusIn);
+  document.addEventListener("focusout", handleLeave);
+  document.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("contextmenu", handleContextMenu);
+  window.addEventListener("pagehide", destroy, { once: true });
+})();
+</script>
+<script id="codex-visualization-lucide-initialization">(() => {
+  const initialize = () => {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById("codex-visualization-lucide")
+    ?.addEventListener("load", initialize, { once: true });
+})();
+</script>
+</body>
+</html>
